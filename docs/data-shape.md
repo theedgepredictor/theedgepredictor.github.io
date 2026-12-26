@@ -1,0 +1,85 @@
+# Data files
+
+The site reads plain JSON from `public/data/{sport}/{league}/` (for now `football/nfl`), on each request.
+The file names below are inside that folder. `public/data/` is not committed. `nfl-model-store` writes it with
+`python -m webdata --season 2026 --week 16 --out <this repo>/public/data/football/nfl`.
+The site does no projecting. A missing value is `null` (never 0).
+Example: run `python scripts/example_data.py <saved week file>`.
+
+## week.json
+The site groups games by the date of `kickoff`; `week` is extra and may be absent.
+The saved week file (`data/matchup_projections/2026_16.json`) as `matchup/project.py`
+writes it (`season, week, made, games[]`), with these changes per game:
+- `status`: `"upcoming" | "in_progress" | "final"`
+- `score`: `{"home": int, "away": int}` for a final or in-progress game with a known score, else `null`
+- `made`: time of the saved prediction, or `null` when none was saved before kickoff. Then
+  `home/away.own_points, points, own_win, win` are `null`, `stats`, `why`, `players` are `{}`, `faces` is `[]`.
+`kickoff` is US Eastern, no zone. Show `own_points` and `own_win`; never `points`/`win`.
+The line is `spread_home` (positive: home favoured, as in nflverse) and `total`.
+
+Upcoming game, team, and player entries may include `range: {stat: [low, high]}`.
+Player entries may also include `any: {stat: probability}` (the chance of at least one)
+and `swing: {level, boom, bust}` (level is `steady`, `typical`, or `volatile`,
+with boom and bust probabilities). Probabilities are on a 0–1 scale. Missing
+uncertainty fields and incomplete ranges are hidden.
+
+## teams/{CODE}.json (32 files, nflverse codes)
+```json
+{"code":"PHI","name":"Philadelphia Eagles","nick":"Eagles","color":"#004C54","color2":"#A5ACAF",
+ "coach":"Nick Sirianni","season":2026,"week":16,"made":"ISO time",
+ "record":{"w":0,"l":0,"t":0},
+ "results":[{"week":1,"opp":"DAL","home":true,"points_for":24,"points_against":20,"result":"W"}],
+ "next":{"game_id":"2026_16_HOU_PHI","week":16,"opp":"HOU","home":true,"kickoff":"2026-12-24T20:15:00"},
+ "units":{"QB":30,"RB":19},
+ "form":{"<metric key>": 0.12},
+ "players":[Player],
+ "injuries":[{"id":"00-..","name":"","pos":"CB","status":"Out|Doubtful|Questionable|Inactive","why":"Ankle","rating":82}],
+ "reserve":[{"id":"00-..","name":"","pos":"WR","status":"Injured reserve|Reserve list","rating":90}]}
+```
+`next` is `null` on a bye or when the season is over. `results` is `[]` if none. The next game's score
+is read from `week.json` by `game_id`, so every page shows the same number.
+
+## Player
+```json
+{"id":"00-0036900","name":"DeVonta Smith","pos":"WR",
+ "rating":87,"path":[85,85.6,86.9],
+ "madden":{"rating":88,"estimated":false,"skills":{"Speed":91}},
+ "snap":0.89,"status":"","starter":"listed|predicted|null",
+ "projection":{"targets":7.1},
+ "season":{"games":14,"averages":{"targets":7.0}},
+ "last3":[{"week":15,"opp":"LV","stats":{"targets":9}}],
+ "form":{"<metric key>":1.3}}
+```
+`pos`: QB RB WR TE OL ED DI LB CB S K. `rating` is null for kickers; `madden` may be null.
+`season.games` counts games played; `last3` is the last three played, oldest first.
+`players` are the expected players (the ones in the week file). Linemen have `projection: {}`.
+Defenders' `tackles` is total tackles in projection and history alike. Player cards live in team files.
+
+## metrics.json
+```json
+[{"key":"targets","name":"Targets","unit":"","kind":"projected|form|context","source":"model","better":"higher|lower","positions":["WR","TE","RB"]}]
+```
+`positions` may hold `"TEAM"` for team metrics (`week.json` `home.stats`, team `form`).
+The site draws stats from this list, in list order, so a new metric needs no page change.
+`passing_interceptions` for quarterbacks, `sacks_suffered`, `turnovers`, `penalty_yards` are `better: "lower"`.
+FTN charting metrics set `source: "FTN"`; the Sources page carries their credit.
+
+Learn pages also read optional `method` (plain text) and `code_url` (a site path or public URL).
+These override the built-in method or code for the five starter lessons, which live in
+`src/lib/metric-lessons.js`. An optional `backtest` array holds saved results as
+`{"label":"label including the statistic and evaluation window","value":null}` entries.
+Values can be numbers, display strings or `null` for unavailable results. Keep zero and
+negative results as exported. Add a source entry in `src/lib/metric-sources.js` when a
+metric uses a new source.
+
+## season.json
+Written by the season simulation, read as written. Shape defined there.
+
+## game_reviews/
+
+`index.json` lists season summaries, their review weeks, and cause definitions.
+Each `<season>_<week>.json` (week without a leading zero) holds that week's game
+reviews. Review IDs use the same season, week, and team codes as the matchup
+links. A review can be opened even when the game is absent from `week.json`.
+The season summary covers all reviews. The live winner record uses games with
+`source: "saved"` and a non-null winner result. Rebuilt projections carry a label.

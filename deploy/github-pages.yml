@@ -1,0 +1,56 @@
+# Runs only by hand. The data is not in the code branch: it is read from the branch named below,
+# whose top folder holds what public/data holds here (football/nfl/week.json and so on).
+name: Publish site
+
+on:
+  workflow_dispatch:
+    inputs:
+      data_ref:
+        description: Branch holding the data files
+        default: data
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.data_ref }}
+          path: public/data
+      # everything left in public/ is published; no page reads ideas.json
+      - run: rm -rf public/data/.git public/data/*/*/game_reviews/ideas.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - id: pages
+        uses: actions/configure-pages@v6
+      - run: npm run build
+        env:
+          STATIC_EXPORT: '1'
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

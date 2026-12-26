@@ -1,0 +1,131 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+/* shadcn/ui's tokens, pointed at the theme below */
+:root {
+  --radius: 0.75rem;
+}
+@theme inline {
+  --color-background: var(--color-ink);
+  --color-foreground: var(--color-chalk);
+  --color-card: var(--color-panel);
+  --color-card-foreground: var(--color-chalk);
+  --color-primary: var(--color-volt);
+  --color-primary-foreground: var(--color-ink);
+  --color-secondary: var(--color-raised);
+  --color-secondary-foreground: var(--color-chalk);
+  --color-muted: var(--color-raised);
+  --color-muted-foreground: var(--color-mute);
+  --color-accent: var(--color-raised);
+  --color-accent-foreground: var(--color-chalk);
+  --color-destructive: var(--color-red-700);
+  --color-border: var(--color-line);
+  --color-input: var(--color-line);
+  --color-ring: var(--color-volt);
+}
+
+/* Colours and fonts come from the chosen scheme in src/themes. */
+@theme static {
+  --font-display: system-ui, sans-serif;
+  --color-ink: var(--ink);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-chalk: var(--chalk);
+  --color-mute: var(--mute);
+  --color-volt: var(--volt);
+  /* up and down arrows, readable on each scheme's panels */
+  --color-green-700: var(--up);
+  --color-red-700: var(--down);
+}
+
+@layer base {
+  *,
+  ::after,
+  ::before {
+    border-color: var(--color-line);
+  }
+  body {
+    min-height: 100vh;
+    background: var(--color-ink);
+    color: var(--color-chalk);
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-stretch: condensed;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  /* the slanted volt tick that marks every section */
+  h2::before {
+    content: "";
+    display: inline-block;
+    width: 0.3em;
+    height: 0.9em;
+    margin-right: 0.45em;
+    background: var(--color-volt);
+    transform: skewX(-18deg);
+    vertical-align: -0.08em;
+  }
+  thead th {
+    font-family: var(--font-display);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--color-mute);
+  }
+  a,
+  summary {
+    text-underline-offset: 3px;
+    text-decoration-color: color-mix(in srgb, var(--color-volt) 65%, transparent);
+  }
+  a:hover {
+    color: var(--color-volt);
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-volt);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .panel {
+    border: 1px solid var(--color-line);
+    border-radius: 0.75rem;
+    background: linear-gradient(180deg, var(--color-raised), var(--color-panel) 5rem);
+    box-shadow: 0 12px 30px -18px rgb(0 0 0 / 0.9);
+  }
+  .display {
+    font-family: var(--font-display);
+    font-stretch: condensed;
+    font-variant-numeric: tabular-nums;
+  }
+  /* a panel washed in a team's colour, set with --team */
+  .team-wash {
+    background:
+      repeating-linear-gradient(115deg, transparent 0 22px, rgb(255 255 255 / 0.035) 22px 44px),
+      linear-gradient(115deg, color-mix(in srgb, var(--team) 50%, var(--color-ink)), var(--color-panel) 85%);
+  }
+  /* rating tiers, set on a card as --tier */
+  .tier-elite { --tier: #7df3ff; --tier2: #c9a2ff; }
+  .tier-star { --tier: #ffd45e; --tier2: #c98a12; }
+  .tier-starter { --tier: #dbe4f0; --tier2: #7e8da6; }
+  .tier-depth { --tier: #e0a173; --tier2: #8a5330; }
+  .tier-none { --tier: #8c9ab3; --tier2: #46536c; }
+  .rating-chip {
+    background: linear-gradient(150deg, var(--tier), var(--tier2));
+    color: #0a0f1a;
+    clip-path: polygon(0 0, 100% 0, 100% 72%, 50% 100%, 0 72%);
+  }
+  .card-frame {
+    border: 2px solid transparent;
+    border-radius: 1rem;
+    background:
+      linear-gradient(var(--color-panel), var(--color-panel)) padding-box,
+      linear-gradient(160deg, var(--tier), var(--tier2) 30%, var(--color-line) 60%, var(--tier)) border-box;
+    box-shadow: 0 0 40px -16px var(--tier);
+  }
+}
