@@ -5,6 +5,7 @@ export const SPORTS = [
     path: 'football/nfl',
     name: 'NFL',
     links: [
+      ['/edge', 'The edge'],
       ['/metrics', 'Metrics'],
       ['', 'This week'],
       ['/teams', 'Teams'],

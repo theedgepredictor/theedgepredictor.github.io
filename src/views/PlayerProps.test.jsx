@@ -19,7 +19,7 @@ const row = {
   id: 'p1', name: 'Sam Catcher', team: 'PHI', pos: 'WR', stat: 'receiving_yards', line: 60.5, over: -110, under: 105,
   ours: 72.3, gap: 0.6, updated: '2026-12-26T20:00:00+00:00', pick: null,
 }
-const stat = { lines: 4463, right: 0.5372, lean_profit: -0.039, picks: 1000, won: 0.62, profit: 0.12, profit_range: [0.08, 0.17], check: null, edge: false }
+const stat = { lines: 4463, picks: 722, won: 0.573, profit: 0.086, profit_range: [0.028, 0.145], luck: 0.006, check: null, edge: false }
 const props = (extra, record = stat) => ({ checked: null, record: { receiving_yards: record }, games: { up: [{ ...row, ...extra }] } })
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -44,25 +44,22 @@ const headings = () => [...document.querySelectorAll('main h2, main h3')].map((h
 test('a missing file leaves the page intact with no section', async () => {
   await open(undefined)
   expect(fetch).toHaveBeenCalledWith('/data/football/nfl/props.json', expect.anything())
-  expect(headings()).not.toContain('Player props')
+  expect(headings()).not.toContain('Line vs. our projection')
   expect(document.querySelector('[role="alert"]')).toBeNull()
 })
 
-test('with no pick the lines are comparisons only', async () => {
+test('lists every line beside our number, and says when a game has no edge', async () => {
   await open(props())
-  expect(text()).toContain('No edge picks in this game.')
-  expect(text()).toContain('comparisons only')
-  expect(headings()).toContain('Biggest gaps')
-  expect(headings()).not.toContain('Edge picks')
-  expect(text()).toContain('60.572.3+11.8-110 / +10554% of 4,463, -4%')
-  expect(document.querySelector('table[aria-label="Biggest gaps"] a').getAttribute('href')).toBe('/football/nfl/team/PHI/player/p1')
+  expect(headings()).toContain('Receiving yards')
+  expect(text()).toContain('No edge in this game')
+  expect(text()).toContain('Past test: +8.6% on 722 picks, <1% chance of luck. Short of the bar.')
+  expect(document.querySelector('table[aria-label="Receiving yards"] tbody').textContent).toBe('Sam Catcher PHI60.572.3+11.8')
+  expect(document.querySelector('table[aria-label="Receiving yards"] a').getAttribute('href')).toBe('/football/nfl/team/PHI/player/p1')
 })
 
-test('a pick shows its side, price and past record without a promise', async () => {
+test('a pick shows its side and price without a promise', async () => {
   await open(props({ pick: 'under' }, { ...stat, edge: true }))
-  expect(headings()).toContain('Edge picks')
-  expect(headings()).not.toContain('Biggest gaps')
-  expect(text()).toContain('Under 60.5 (+105)')
-  expect(text()).toContain('Past picks on this stat: 1,000 picks, 62% won, average result +12% (range +8% to +17%)')
+  expect(text()).toContain('1 edge pick in this game')
+  expect(text()).toContain('Edge: Under 60.5 (+105)')
   expect(text()).toContain('Past results do not promise future ones.')
 })

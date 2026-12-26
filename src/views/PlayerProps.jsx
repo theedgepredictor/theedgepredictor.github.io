@@ -1,138 +1,80 @@
 import PlayerLink from '../components/PlayerLink'
+import { Record } from '../components/Record'
 import { useData } from '../lib/data'
-import { NA, metricName, num, pct } from '../lib/format'
+import { NA } from '../lib/format'
 import { useLeague } from '../lib/league'
+import { call, numbers, price, STATS, statName } from '../lib/props'
 
-// stats a line is offered on that metrics.json does not list
-const NAMES = {
-  rushing_receiving_yards: 'Rushing + receiving yards',
-  passing_rushing_yards: 'Passing + rushing yards',
-  kicking_points: 'Kicking points',
-}
-
-const price = (odds) => (odds == null ? NA : odds > 0 ? `+${odds}` : String(odds))
-const plus = (text) => (Number(text) > 0 ? `+${text}` : text)
-const difference = (row) => (row.ours == null || row.line == null ? NA : plus((row.ours - row.line).toFixed(1)))
-const result = (v) => (v == null ? NA : plus(String(Math.round(v * 100))) + '%')
-
-function past({ picks, won, profit, profit_range: range }) {
-  return `${picks.toLocaleString('en-US')} picks, ${pct(won)} won, average result ${result(profit)} (range ${result(range?.[0])} to ${result(range?.[1])})`
-}
-
-const rightRate = (record) =>
-  record?.right == null ? NA : `${pct(record.right)} of ${record.lines.toLocaleString('en-US')}, ${result(record.lean_profit)}`
-
-function Lines({ rows, label, name, player, record }) {
+// One stat: every line on it in this game beside our number
+function Stat({ rows, name, record, game, player }) {
+  const side = (row) => row.pick && call(row, row.pick, game.home.code, game.away.code)
   return (
-    <div className="overflow-x-auto">
-      <table aria-label={label} className="w-full text-sm whitespace-nowrap tabular-nums">
-        <thead>
-          <tr className="border-b border-line text-right text-mute">
-            <th scope="col" className="py-1 text-left">Player</th>
-            <th scope="col" className="px-2 text-left">Stat</th>
-            <th scope="col" className="px-2">Line</th>
-            <th scope="col" className="px-2">Ours</th>
-            <th scope="col" className="px-2">Difference</th>
-            <th scope="col" className="px-2">Over / Under</th>
-            <th scope="col" className="pl-2">Past record</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={`${row.id}-${row.stat}`} className="border-b border-line text-right">
-              <th scope="row" className="py-1 text-left font-normal">
-                {player(row)} <span className="text-mute">{row.team}</span>
-              </th>
-              <td className="px-2 text-left">{name(row.stat)}</td>
-              <td className="px-2">{row.line ?? NA}</td>
-              <td className="px-2">{num(row.ours)}</td>
-              <td className="px-2">{difference(row)}</td>
-              <td className="px-2">{price(row.over)} / {price(row.under)}</td>
-              <td className="pl-2">{rightRate(record[row.stat])}</td>
+    <section className="panel min-w-0 p-4">
+      <h3 className="font-bold">{name}</h3>
+      <p className="mb-2 text-xs text-mute"><Record of={record} /></p>
+      <div className="overflow-x-auto">
+        <table aria-label={name} className="w-full text-sm whitespace-nowrap tabular-nums">
+          <thead>
+            <tr className="border-b border-line text-right text-mute">
+              <th scope="col" className="py-1 text-left">{rows[0].id ? 'Player' : 'Game'}</th>
+              <th scope="col" className="px-2">Line</th>
+              <th scope="col" className="px-2">Ours</th>
+              <th scope="col" className="pl-2">Gap</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {rows.map((row) => {
+              const shown = numbers(row, game.home.code)
+              return (
+                <tr key={row.id ?? row.stat} className="border-b border-line/60 text-right last:border-0">
+                  <th scope="row" className="py-1 text-left font-normal whitespace-normal">
+                    {row.id ? <>{player(row)} <span className="text-mute">{row.team}</span></> : `${game.away.code} at ${game.home.code}`}
+                    {row.pick && <b className="block text-volt">Edge: {side(row)} ({price(row[row.pick])})</b>}
+                  </th>
+                  <td className="px-2">{shown.line}</td>
+                  <td className="px-2 font-semibold">{shown.ours}</td>
+                  <td className="pl-2 text-mute">{shown.gap}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
   )
 }
 
-// Vegas player lines beside our projection. The file is optional, so nothing shows until it has rows for this game
+// Vegas lines beside our numbers. The file is optional, so nothing shows until it has rows for this game
 export default function PlayerProps({ game, metrics }) {
   const league = useLeague()
   const { data } = useData(`${league}/props.json`)
   const rows = data?.games?.[game.id]
   if (!rows?.length) return null
 
-  const record = data.record ?? {}
-  const name = (stat) => NAMES[stat] ?? metricName(stat, metrics)
   // link only players the game expects, the ones sure to have a page
   const expected = new Set([game.away, game.home].flatMap((team) => Object.values(team.players).flat().map((p) => p.id)))
   const player = (row) => <PlayerLink team={{ code: row.team }} player={row} id={expected.has(row.id) ? row.id : null} />
-  const picks = rows.filter((row) => row.pick)
-  const gaps = rows.filter((row) => !row.pick).slice(0, 8)
-  const updated = Math.max(...rows.map((row) => Date.parse(row.updated)).filter(Number.isFinite))
-  const [season, first, last] = data.checked ?? []
-  const table = { name, player, record }
+  const picks = rows.filter((row) => row.pick).length
+  // the game's own lines are read on every update, so they would hide how old the player lines are
+  const dated = rows.some((row) => row.id) ? rows.filter((row) => row.id) : rows
+  const updated = Math.max(...dated.map((row) => Date.parse(row.updated)).filter(Number.isFinite))
 
   return (
     <section className="mt-8 space-y-3">
-      <div>
-        <h2 className="mb-1 text-2xl font-bold">Player props</h2>
-        <p className="text-sm text-mute">
-          Vegas line beside our projection. Lines as of {Number.isFinite(updated) ? new Date(updated).toLocaleString() : NA}.
-          {game.status !== 'upcoming' && ' Lines from before kickoff.'} Our number is an average that allows for a player sitting
-          out, so a gap by itself is not a pick.
-        </p>
-      </div>
-
-      {picks.length > 0 ? (
-        <>
-          <h3 className="text-xl font-bold">Edge picks</h3>
-          <p className="text-sm text-mute">Past results do not promise future ones.</p>
-          <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {picks.slice(0, 6).map((row) => {
-              const stat = record[row.stat]
-              return (
-                <div key={`${row.id}-${row.stat}`} className="panel min-w-0 space-y-2 p-4 text-sm">
-                  <h4 className="font-bold">{player(row)} <span className="text-xs text-mute">{row.team}</span></h4>
-                  <p>{name(row.stat)}</p>
-                  <p className="font-bold text-volt">
-                    {row.pick === 'over' ? 'Over' : 'Under'} {row.line} ({price(row[row.pick])})
-                  </p>
-                  <p>Our projection {num(row.ours)}, difference {difference(row)}</p>
-                  <p className="text-mute">Past picks on this stat: {stat ? past(stat) : NA}</p>
-                  {stat?.check && (
-                    <p className="text-mute">
-                      Later weeks{data.checked && ` (${season} weeks ${first} to ${last})`}: {past(stat.check)}
-                    </p>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        </>
-      ) : (
-        <p>
-          No edge picks in this game.
-          {!Object.values(record).some((stat) => stat.edge) && ' No stat has proven it can beat the line yet, so these are comparisons only.'}
-        </p>
-      )}
-
+      <h2 className="text-2xl font-bold">Line vs. our projection</h2>
+      <p className="font-semibold">{picks ? `${picks} edge ${picks === 1 ? 'pick' : 'picks'} in this game` : 'No edge in this game'}</p>
       <p className="text-sm text-mute">
-        Past record: how often our side of the line was right for that stat, over how many lines, and the average result at the
-        prices offered. Below zero, betting every line our way lost money, even when we were right more than half the time.
+        Lines as of {Number.isFinite(updated) ? new Date(updated).toLocaleString() : NA}.
+        {game.status !== 'upcoming' && ' From before kickoff.'} Our number is an average that allows for a player sitting out, so a
+        gap by itself is not a pick. Past results do not promise future ones.
       </p>
-      {gaps.length > 0 && (
-        <>
-          <h3 className="text-xl font-bold">Biggest gaps</h3>
-          <Lines rows={gaps} label="Biggest gaps" {...table} />
-        </>
-      )}
-      <details className="border-t border-line">
-        <summary className="cursor-pointer py-3 font-semibold">All {rows.length} lines</summary>
-        <Lines rows={rows} label="All lines" {...table} />
-      </details>
+      <div className="grid items-start gap-3 md:grid-cols-2">
+        {STATS.map((stat) => [stat, rows.filter((row) => row.stat === stat).sort((a, b) => b.line - a.line)])
+          .filter(([, lines]) => lines.length)
+          .map(([stat, lines]) => (
+            <Stat key={stat} rows={lines} name={statName(stat, metrics)} record={data.record?.[stat]} game={game} player={player} />
+          ))}
+      </div>
     </section>
   )
 }

@@ -33,9 +33,9 @@ def review_due(games, reviewed, counted):
 
 
 def _bare(x):
-    """Without the `made` times, which change on every run."""
+    """Without the `made` and `updated` times, which change on every run."""
     if isinstance(x, dict):
-        return {k: _bare(v) for k, v in x.items() if k != "made"}
+        return {k: _bare(v) for k, v in x.items() if k not in ("made", "updated")}
     return [_bare(v) for v in x] if isinstance(x, list) else x
 
 
@@ -85,7 +85,8 @@ def main(model, state):
     # what earlier runs saved: a game that kicked off keeps the prediction made before it
     copy(state / "saved", "*.json", saved)
     copy(state / NFL, "season.json", new / NFL)
-    copy(state / NFL, "props.json", new / NFL)  # a game that kicked off keeps the prop lines from before it
+    for name in ("props.json", "bets.json"):  # a game that kicked off keeps the lines and bets from before it
+        copy(state / NFL, name, new / NFL)
 
     run("webdata", "--season", season, "--week", week, "--out", new / NFL, "--refresh")
     try:

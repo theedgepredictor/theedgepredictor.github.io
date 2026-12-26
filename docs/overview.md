@@ -6,6 +6,7 @@ Every page sits under `/{sport}/{league}`, today `/football/nfl`. `/` redirects 
 
 | Route (after the league) | Shows |
 |---|---|
+| `/edge` | Home page: the next day's edge picks, games with none, and what $100 a pick has returned by stat |
 | `/metrics` | Pick a metric and rank every team and player that has it |
 | (none) | The week's games: projected score, win chance and line |
 | `/game/{id}` | One matchup with its player props, or its game review once one exists |
@@ -32,7 +33,8 @@ nfl-model-store (python -m webdata, props.publish) --> public/data/{sport}/{leag
 | `metrics.json` | The metric list |
 | `teams/{CODE}.json` | One team and its players (nflverse codes) |
 | `season.json` | Season chances |
-| `props.json` | Player prop lines, our numbers and each stat's past record |
+| `props.json` | Game and player prop lines, our numbers and each stat's past record |
+| `bets.json` | $100 on paper on every pick, graded, with totals by stat |
 | `game_reviews/index.json`, `game_reviews/{season}_{week}.json` | Game reviews |
 
 Fields and the command that writes them: [data-shape.md](data-shape.md).

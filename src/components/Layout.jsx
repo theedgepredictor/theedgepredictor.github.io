@@ -24,7 +24,7 @@ export default function Layout({ children }) {
     <>
       <header className="z-10 border-b md:sticky md:top-0 border-line bg-ink/95 px-4 py-2">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-1">
-          <Link href={`/${SPORTS[0].path}`} className="mr-auto flex items-center gap-2 py-1 text-lg leading-none sm:text-xl">
+          <Link href={`/${SPORTS[0].path}/edge`} className="mr-auto flex items-center gap-2 py-1 text-lg leading-none sm:text-xl">
             <Logo />
           </Link>
           {SPORTS.map((sport) => (
