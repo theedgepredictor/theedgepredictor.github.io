@@ -96,10 +96,7 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: out
-      - id: deploy
-        if: steps.go.outcome == 'success'
-        uses: actions/deploy-pages@v5
-      # saved only after the site is up, so a failed run is tried again. One commit per week keeps the history small.
+      # saved after the build and before going live: nothing is served that was not kept. One commit per week keeps the history small.
       - if: steps.data.outputs.changed == 'true'
         working-directory: state
         env:
@@ -115,3 +112,6 @@ jobs:
             git commit -qm "$MESSAGE"
           fi
           git push --force-with-lease origin data
+      - id: deploy
+        if: steps.go.outcome == 'success'
+        uses: actions/deploy-pages@v5

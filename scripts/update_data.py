@@ -25,9 +25,9 @@ def current_week(games, now):
     return int(left.week.min() if len(left) else games.week.max())
 
 
-def review_due(games, season, index):
-    """A week is over (every game has a score) and the reviews do not list it yet."""
-    done = [int(w) for w, g in games.groupby("week") if g.home_score.notna().all()]
+def review_due(games, season, index, counted):
+    """A week is over (every game has a score and snap counts, which come last) and the reviews do not list it yet."""
+    done = [int(w) for w, g in games.groupby("week") if g.home_score.notna().all() and g.game_id.isin(counted).all()]
     listed = next((s["weeks"] for s in index.get("seasons", []) if s["season"] == season), [])
     return bool(done) and max(done) > max(listed, default=0)
 
@@ -86,11 +86,12 @@ def main(model, state):
     copy(state / "saved", "*.json", saved)
     copy(state / NFL, "season.json", new / NFL)
 
-    run("webdata", "--season", season, "--week", week, "--out", new, "--refresh")
+    run("webdata", "--season", season, "--week", week, "--out", new / NFL, "--refresh")
     run("season.project", "--season", season, "--out", (new / NFL / "season.json").resolve())
 
     index = state / NFL / "game_reviews" / "index.json"
-    if review_due(games, season, json.loads(index.read_text("utf8")) if index.exists() else {}):
+    counted = set(data.snaps([season]).game_id)
+    if review_due(games, season, json.loads(index.read_text("utf8")) if index.exists() else {}, counted):
         copy(index.parent, "*.json", reviews)
         run("review.tables", "--season", season)  # about 20 minutes, once a week
         run("review.run", "--season", season)
