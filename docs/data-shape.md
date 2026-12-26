@@ -75,6 +75,34 @@ metric uses a new source.
 ## season.json
 Written by the season simulation, read as written. Shape defined there.
 
+## props.json
+The game's own lines and every player line beside our numbers, written by `python -m props.publish` in `nfl-model-store`. Optional: without
+it, or without rows for a game, the game page has no line section.
+```
+{"season":2026,"week":16,"made":"...","judged":[2025,2026,5],"checked":null,"tried":114,
+ "record":{"tackles":{"lines":3636,"right":0.566,"lean_profit":0.028,"picks":1000,"won":0.62,"profit":0.12,"profit_range":[0.08,0.17],
+   "luck":0.0,"check":null,"passed":true,"edge":false}},
+ "games":{"2026_16_CIN_IND":[{"id":"00-0040128","name":"...","team":"IND","stat":"receiving_yards","line":46.0,
+   "over":-114,"under":-108,"ours":60.5,"gap":0.74,"updated":"...","rule":"over","pick":null}]}}
+```
+- `record` is how each stat did against the final line. `right`: how often the side our number leans to won; `lean_profit`: what betting it every time returned. `won`, `profit`: how its picks did, per unit bet. `luck`: how often the same games redrawn at random show no profit.
+- `judged` is the first season, then the last season and week. `check` is the same for weeks the test had never seen, `checked` which ones.
+- `passed` is true for a stat that won the test, `edge` only for one that also won the check. `rule` is the side a stat's rule would bet; `pick` is the same side, only when the stat has an `edge`. Never call another row an edge.
+- `spread`, `total` and `winner` rows have no player. For the spread and the winner `over` is the home side; `line` and `ours` are home points minus away points, or for the winner `ours` is the home side's chance.
+- `gap` is `ours` minus `line` in units of the stat's usual miss.
+- A game that has kicked off keeps the lines published before it did. `updated` is when the lines were collected (UTC).
+
+## bets.json
+A paper bet of $100 on every `rule` in props.json, written with it. Optional.
+```
+{"season":2026,"stake":100,"edge":{"open":0,"bets":25,"won":15,"lost":10,"profit":363.64,"back":0.1455,"luck":0.21},"all":{...},"stats":{"tackles":{...}},
+ "bets":[{"game":"2026_16_CIN_IND","week":16,"kickoff":"...","id":"...","name":"...","team":"IND","stat":"tackles","side":"under","line":6.5,
+   "over":-110,"under":105,"ours":5.1,"updated":"...","edge":false,"result":null,"profit":null}]}
+```
+- `edge` adds up the bets on stats that had an edge when the game kicked off, `all` every bet, `stats` each stat.
+- A bet can change until kickoff, then it is locked. It is graded again on every run, so a corrected stat corrects it.
+- `result` is null until known and `"out"` for a player who sat, whose bet is refunded and not counted. `back` is profit per dollar bet; `luck` needs 20 finished bets.
+
 ## game_reviews/
 
 `index.json` lists season summaries, their review weeks, and cause definitions.

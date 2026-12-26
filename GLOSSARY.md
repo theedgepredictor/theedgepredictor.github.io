@@ -26,6 +26,16 @@ _Avoid_: Win
 The betting market's spread and total for a **Matchup**.
 _Avoid_: Odds
 
+**Prop line**:
+The betting market's number for one player's stat in a **Matchup**.
+
+**Edge pick**:
+An over or under on a **Prop line**, only for a stat whose past picks beat the line in the test and again on weeks the test never saw.
+_Avoid_: Best bet, lock
+
+**Test bet**:
+A paper bet on a stat that has not earned an **Edge pick**, kept to see which models need work.
+
 **Factor**:
 A named reason, worth some points to one team, for why a **Matchup** leans that way.
 _Avoid_: Driver
