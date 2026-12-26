@@ -7,6 +7,7 @@ import { useState } from 'react'
 import CardGrid, { DEFENSE, OFFENSE } from '../components/CardGrid'
 import Toggle from '../components/Toggle'
 import Loaded from '../components/Loaded'
+import PlayerLink from '../components/PlayerLink'
 import Score from '../components/Score'
 import { colors, lift, paint } from '../lib/colors'
 import { useData } from '../lib/data'
@@ -14,6 +15,7 @@ import { NA, kickoff, line, made, num, pct } from '../lib/format'
 import { status } from '../lib/game'
 import { gameReviewPath } from '../lib/reviews'
 import GameReview from './GameReview'
+import PlayerProps from './PlayerProps'
 import ProjectionUncertainty from './ProjectionUncertainty'
 
 const POS = { QB: 'Quarterback', RB: 'Running back', WR: 'Receiver', TE: 'Tight end', OL: 'Offensive line', ED: 'Edge rusher', DI: 'Interior line', LB: 'Linebacker', CB: 'Corner', S: 'Safety', K: 'Kicker' }
@@ -41,12 +43,6 @@ const SITUATION = [
 function TeamLink({ team, children = team.name }) {
   const league = useLeague()
   return <Link href={`/${league}/team/${team.code}`} className="underline">{children}</Link>
-}
-
-function PlayerLink({ team, player, id = player.id }) {
-  const league = useLeague()
-  if (!id) return player.name
-  return <Link href={`/${league}/team/${team.code}/player/${encodeURIComponent(id)}`} className="underline">{player.name}</Link>
 }
 
 function Section({ title, note, children }) {
@@ -339,6 +335,7 @@ function Game({ game, metrics, showHeading = true }) {
       {view === 'Card view' && <Cards game={game} metrics={metrics} />}
       {view === 'Overview' && <>
       {game.status === 'upcoming' && <ProjectionUncertainty game={game} metrics={metrics} />}
+      <PlayerProps game={game} metrics={metrics} />
 
       <div className="grid gap-x-10 md:grid-cols-2">
         <Section title="Why it leans that way" note={`Points each factor is worth to one side. Left helps the ${away.nick}, right the ${home.nick}.`}>

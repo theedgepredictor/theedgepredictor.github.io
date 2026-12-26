@@ -85,8 +85,14 @@ def main(model, state):
     # what earlier runs saved: a game that kicked off keeps the prediction made before it
     copy(state / "saved", "*.json", saved)
     copy(state / NFL, "season.json", new / NFL)
+    copy(state / NFL, "props.json", new / NFL)  # a game that kicked off keeps the prop lines from before it
 
     run("webdata", "--season", season, "--week", week, "--out", new / NFL, "--refresh")
+    try:
+        run("props.publish", "--site", new / NFL)
+    except subprocess.CalledProcessError:
+        # the prop lines come from another repository; without them the rest of the site still updates and the last file stays
+        print("::warning::the player props were not updated")
     run("season.project", "--season", season, "--out", (new / NFL / "season.json").resolve())
 
     published = state / NFL / "game_reviews"

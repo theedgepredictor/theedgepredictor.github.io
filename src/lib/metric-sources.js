@@ -59,9 +59,9 @@ const SOURCES = {
   'Betting lines': {
     name: 'Betting lines',
     url: 'https://github.com/nflverse/nflverse-data/releases/tag/schedules',
-    origin: 'Point spread and total from the nflverse schedules file',
-    credit: 'Data: nflverse, CC BY 4.0.',
-    use: 'The line shown on games, to compare with our projections.',
+    origin: 'Point spread and total from the nflverse schedules file. Player prop lines collected by Action Network in our odds-data repository (https://github.com/theedgepredictor/odds-data)',
+    credit: 'Game lines: nflverse, CC BY 4.0. Player props: Action Network.',
+    use: 'The line shown on games, and player prop lines, to compare with our projections.',
   },
   'Open-Meteo': {
     name: 'Open-Meteo',

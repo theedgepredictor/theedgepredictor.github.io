@@ -8,7 +8,7 @@ Every page sits under `/{sport}/{league}`, today `/football/nfl`. `/` redirects 
 |---|---|
 | `/metrics` | Pick a metric and rank every team and player that has it |
 | (none) | The week's games: projected score, win chance and line |
-| `/game/{id}` | One matchup, or its game review once one exists |
+| `/game/{id}` | One matchup with its player props, or its game review once one exists |
 | `/teams` | All teams by division |
 | `/team/{code}` | Results, next game, expected players, season chances, unit ranks, form, injuries |
 | `/team/{code}/player/{playerId}` | The team page with that player's card |
@@ -22,7 +22,7 @@ The site only reads files and does no projecting.
 ## Data
 
 ```
-nfl-model-store (python -m webdata) --> public/data/{sport}/{league}/*.json
+nfl-model-store (python -m webdata, props.publish) --> public/data/{sport}/{league}/*.json
                                         --> /data/... --> pages
 ```
 
@@ -32,6 +32,7 @@ nfl-model-store (python -m webdata) --> public/data/{sport}/{league}/*.json
 | `metrics.json` | The metric list |
 | `teams/{CODE}.json` | One team and its players (nflverse codes) |
 | `season.json` | Season chances |
+| `props.json` | Player prop lines, our numbers and each stat's past record |
 | `game_reviews/index.json`, `game_reviews/{season}_{week}.json` | Game reviews |
 
 Fields and the command that writes them: [data-shape.md](data-shape.md).

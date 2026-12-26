@@ -75,6 +75,22 @@ metric uses a new source.
 ## season.json
 Written by the season simulation, read as written. Shape defined there.
 
+## props.json
+Player prop lines beside our projections, written by `python -m props.publish` in `nfl-model-store`. Optional: without it, or without
+rows for a game, the game page has no prop section.
+```
+{"season":2026,"week":16,"made":"...","judged":[2025,2026,5],"checked":null,"tried":96,
+ "record":{"tackles":{"lines":3636,"right":0.566,"right_range":[0.55,0.58],"lean_profit":0.028,"our_miss":2.03,"line_miss":2.07,
+   "picks":1000,"won":0.62,"profit":0.12,"profit_range":[0.08,0.17],"check":null,"edge":false}},
+ "games":{"2026_16_CIN_IND":[{"id":"00-0040128","name":"...","team":"IND","pos":"TE","stat":"receiving_yards","line":46.0,
+   "over":-114,"under":-108,"ours":60.5,"gap":0.74,"updated":"...","pick":null}]}}
+```
+- `record` is how each stat did against the final line. `right`: how often the side our number leans to won; `lean_profit`: what betting it every time returned. `won`, `profit`: how its picks did, per unit bet.
+- `judged` is the first season, then the last season and week. `check` is the same for weeks the test had never seen, `checked` which ones.
+- `edge` is true only for a stat that won both. Only its rows can carry a `pick` (`over` or `under`); never call another row an edge.
+- `gap` is `ours` minus `line` in units of the stat's usual miss. Rows come widest gap first.
+- A game that has kicked off keeps the lines published before it did. `updated` is when the lines were collected (UTC).
+
 ## game_reviews/
 
 `index.json` lists season summaries, their review weeks, and cause definitions.
