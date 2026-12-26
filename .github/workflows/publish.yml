@@ -70,8 +70,13 @@ jobs:
       - run: python scripts/test_update_data.py
       - id: data
         run: python scripts/update_data.py model state
+      # a run that failed after saving its data may not have gone live, so publish again
+      - id: last
+        run: echo "result=$(gh run list -R "$GITHUB_REPOSITORY" -w publish.yml -s completed -L 1 --json conclusion -q '.[0].conclusion')" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
       - id: go
-        if: steps.data.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        if: steps.data.outputs.changed == 'true' || steps.last.outputs.result == 'failure' || github.event_name == 'workflow_dispatch'
         run: |
           mkdir -p public/data
           cp -r state/. public/data/

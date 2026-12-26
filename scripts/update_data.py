@@ -22,14 +22,14 @@ def in_season(day):
 def current_week(games, now):
     """The week of the next game. A week stays up for a day after its last kickoff, so its final score shows."""
     left = games[games.kickoff > now - timedelta(hours=24)]
-    return int(left.week.min() if len(left) else games.week.max())
+    return int(left.sort_values("kickoff").week.iloc[0] if len(left) else games.week.max())
 
 
-def review_due(games, season, index, counted):
-    """A week is over (every game has a score and snap counts, which come last) and the reviews do not list it yet."""
-    done = [int(w) for w, g in games.groupby("week") if g.home_score.notna().all() and g.game_id.isin(counted).all()]
-    listed = next((s["weeks"] for s in index.get("seasons", []) if s["season"] == season), [])
-    return bool(done) and max(done) > max(listed, default=0)
+def review_due(games, reviewed, counted):
+    """A week is over (every game has a score and snap counts, which come last) and one of its games has no review."""
+    done = (g for _, g in games.groupby("week") if g.home_score.notna().all() and g.game_id.isin(counted).all())
+    # shortcut: a game the model could never review would rebuild every hour; skip it here if one shows up
+    return any(not g.game_id.isin(reviewed).all() for g in done)
 
 
 def _bare(x):
@@ -89,10 +89,10 @@ def main(model, state):
     run("webdata", "--season", season, "--week", week, "--out", new / NFL, "--refresh")
     run("season.project", "--season", season, "--out", (new / NFL / "season.json").resolve())
 
-    index = state / NFL / "game_reviews" / "index.json"
-    counted = set(data.snaps([season]).game_id)
-    if review_due(games, season, json.loads(index.read_text("utf8")) if index.exists() else {}, counted):
-        copy(index.parent, "*.json", reviews)
+    published = state / NFL / "game_reviews"
+    reviewed = {g["id"] for f in published.glob(f"{season}_*.json") for g in json.loads(f.read_text("utf8"))["games"]}
+    if review_due(games, reviewed, set(data.snaps([season]).game_id)):
+        copy(published, "*.json", reviews)
         run("review.tables", "--season", season)  # about 20 minutes, once a week
         run("review.run", "--season", season)
         copy(reviews, f"{season}_*.json", new / NFL / "game_reviews")
