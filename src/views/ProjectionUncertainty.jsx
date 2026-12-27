@@ -96,12 +96,12 @@ export default function ProjectionUncertainty({ game, metrics }) {
         {teamEntries.map((entry) => <ProjectionCard key={entry.name} entry={entry} scale={teamScale} metrics={metrics} heading="h3" />)}
       </div>
       {teams.map((team, i) => players[i].length > 0 && (
-        <section key={team.code}>
-          <h3 className="mb-2 font-bold">{team.nick} players</h3>
+        <details key={team.code} className="border-t border-line">
+          <summary className="cursor-pointer py-3"><h3 className="inline font-bold">{team.nick} players</h3></summary>
           <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {players[i].map((entry) => <ProjectionCard key={entry.id} entry={entry} scale={playerScale} metrics={metrics} heading="h4" />)}
           </div>
-        </section>
+        </details>
       ))}
     </section>
   )

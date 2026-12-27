@@ -89,6 +89,7 @@ it, or without rows for a game, the game page has no line section.
 - `judged` is the first season, then the last season and week. `check` is the same for weeks the test had never seen, `checked` which ones.
 - `passed` is true for a stat that won the test, `edge` only for one that also won the check. `rule` is the side a stat's rule would bet; `pick` is the same side, only when the stat has an `edge`. Never call another row an edge.
 - `spread`, `total` and `winner` rows have no player. For the spread and the winner `over` is the home side; `line` and `ours` are home points minus away points, or for the winner `ours` is the home side's chance.
+- The game page adds the player rows up by team or position. `line` and `ours` cover only players with a line, so it also shows our total for everyone, from week.json.
 - `gap` is `ours` minus `line` in units of the stat's usual miss.
 - A game that has kicked off keeps the lines published before it did. `updated` is when the lines were collected (UTC).
 

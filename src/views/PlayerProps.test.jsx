@@ -11,7 +11,7 @@ const week = {
   week: 16,
   games: [{
     id: 'up', status: 'upcoming', made: null, kickoff: '2026-12-27T13:00:00',
-    home: side('PHI', 'Eagles', { WR: [{ id: 'p1', name: 'Sam Catcher', pos: 'WR' }] }),
+    home: side('PHI', 'Eagles', { WR: [{ id: 'p1', name: 'Sam Catcher', pos: 'WR', receiving_yards: 72.3 }, { id: 'p2', name: 'No Line', pos: 'WR', receiving_yards: 27.7 }], RB: [{ id: 'p3', name: 'Ray Back', pos: 'RB', receiving_yards: 20 }] }),
     away: side('HOU', 'Texans'),
   }],
 }
@@ -60,6 +60,22 @@ test('lists every line beside our number, and says when a game has no edge', asy
 test('a pick shows its side and price without a promise', async () => {
   await open(props({ pick: 'under' }, { ...stat, edge: true }))
   expect(text()).toContain('1 edge pick in this game')
-  expect(text()).toContain('Edge: Under 60.5 (+105)')
+  expect(text()).toContain('Sam Catcher Under 60.5 receiving yards (+105)')
   expect(text()).toContain('Past results do not promise future ones.')
+})
+
+test('team totals add up the same players on both sides, whole team first and then by position', async () => {
+  const file = props()
+  const game = (stat, line, ours) => ({ stat, line, ours, over: -110, under: -110, updated: row.updated, rule: null, pick: null })
+  file.games.up.push({ ...row, id: 'p3', name: 'Ray Back', pos: 'RB', line: 15.5, ours: 20 }, game('spread', -2, 4), game('total', 44, 46))
+  await open(file)
+  const totals = (team) => [...document.querySelectorAll(`table[aria-label="City ${team} totals"] tbody tr`)].map((tr) => tr.textContent)
+  const pick = (label) => act(async () => [...document.querySelectorAll('[aria-label="Position group"] button')].find((b) => b.textContent === label).click())
+  expect(totals('Eagles')).toEqual(['Pointsfrom the game line21.025.0+4.025.0', 'Receiving yards2 players, 77% of ours76.092.3+16.3120.0'])
+  expect(totals('Texans')).toEqual(['Pointsfrom the game line23.021.0-2.021.0'])
+  await pick('WR')
+  expect(totals('Eagles')).toEqual(['Receiving yards1 player, 72% of ours60.572.3+11.8100.0'])
+  await pick('QB')
+  expect(totals('Eagles')).toEqual([])
+  expect(text()).toContain('No lines for this group.')
 })

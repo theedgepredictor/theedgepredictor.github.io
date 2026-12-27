@@ -334,8 +334,8 @@ function Game({ game, metrics, showHeading = true }) {
       </div>
       {view === 'Card view' && <Cards game={game} metrics={metrics} />}
       {view === 'Overview' && <>
-      {game.status === 'upcoming' && <ProjectionUncertainty game={game} metrics={metrics} />}
       <PlayerProps game={game} metrics={metrics} />
+      {game.status === 'upcoming' && <ProjectionUncertainty game={game} metrics={metrics} />}
 
       <div className="grid gap-x-10 md:grid-cols-2">
         <Section title="Why it leans that way" note={`Points each factor is worth to one side. Left helps the ${away.nick}, right the ${home.nick}.`}>
