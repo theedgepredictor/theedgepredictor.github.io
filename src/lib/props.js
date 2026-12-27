@@ -44,3 +44,30 @@ export function call(row, side, home, away) {
   if (row.stat === 'spread') return over ? spread(home, -row.line) : spread(away, row.line)
   return `${over ? 'Over' : 'Under'} ${row.line}`
 }
+
+// Whole-team totals leave out the sums of two stats, which would count the same yards twice
+const TEAM_STATS = STATS.filter((stat) => !['spread', 'total', 'winner', 'rushing_receiving_yards', 'passing_rushing_yards'].includes(stat))
+const POSITIONS = { QB: ['QB'], RB: ['RB'], WR: ['WR'], TE: ['TE'], Defense: ['ED', 'DI', 'LB', 'CB', 'S'], Kicker: ['K'] }
+export const WHOLE = 'Whole team'
+export const GROUPS = [WHOLE, ...Object.keys(POSITIONS)]
+const projected = (p, stat) => (stat === 'kicking_points' ? 3 * (p.fg_made ?? 0) + (p.pat_made ?? 0) : p[stat] ?? 0)
+
+export const groupPlayers = (team, group) =>
+  Object.entries(team.players).filter(([pos]) => group === WHOLE || POSITIONS[group].includes(pos)).flatMap(([, players]) => players)
+
+// One row per stat. Not every player has a line, so `line` and `ours` add up the same players; `full` is all of ours
+export function teamTotals(rows, team, group, side) {
+  const sum = (values) => values.reduce((a, b) => a + b, 0)
+  const players = groupPlayers(team, group)
+  const ids = new Set(players.map((p) => p.id))
+  const totals = TEAM_STATS.flatMap((stat) => {
+    const lined = rows.filter((row) => row.stat === stat && ids.has(row.id))
+    const full = sum(players.map((p) => projected(p, stat)))
+    return lined.length ? [{ stat, line: sum(lined.map((r) => r.line)), ours: sum(lined.map((r) => r.ours)), full, players: lined.length }] : []
+  })
+  const [spread, total] = ['spread', 'total'].map((stat) => rows.find((row) => row.stat === stat))
+  if (group !== WHOLE || !spread || !total) return totals
+  // the spread and the total together give each team's points
+  const points = (key) => (total[key] + (side === 'home' ? 1 : -1) * spread[key]) / 2
+  return [{ stat: 'points', line: points('line'), ours: points('ours'), full: points('ours'), players: null }, ...totals]
+}

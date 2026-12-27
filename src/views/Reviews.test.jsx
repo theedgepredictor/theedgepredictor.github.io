@@ -111,7 +111,7 @@ test('upcoming ranges show each bound and use a common scale for the same player
   expect(projection.textContent).toContain('Bust chance0%')
   for (const level of ['steady', 'typical', 'volatile']) expect(projection.textContent).toContain(level)
   expect(projection.textContent).not.toMatch(/Fumbles|Missing|Low 0High 50/)
-  const playerBars = [...projection.querySelectorAll(':scope > section [aria-hidden="true"] span')]
+  const playerBars = [...projection.querySelectorAll(':scope > details [aria-hidden="true"] span')]
   expect(playerBars.map((bar) => bar.style.width)).toEqual(['37.5%', '75%'])
 })
 
