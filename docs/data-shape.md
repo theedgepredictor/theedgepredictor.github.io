@@ -1,10 +1,23 @@
 # Data files
 
-The site reads plain JSON from `public/data/{sport}/{league}/` (for now `football/nfl`), on each request.
-The file names below are inside that folder. `public/data/` is not committed. `nfl-model-store` writes it with
-`python -m webdata --season 2026 --week 16 --out <this repo>/public/data/football/nfl`.
-The site does no projecting. A missing value is `null` (never 0).
-Example: run `python scripts/example_data.py <saved week file>`.
+The site reads plain JSON for `football/nfl`. The site does no projecting. A missing
+value is `null` (never 0).
+
+On GitHub Pages the browser reads `feed/manifest.json` from the `data` branch at runtime.
+Each published path maps to a content hash under `feed/files/`, so a manifest change
+switches the page to one coherent set of files. The feed includes only the paths
+documented below. Pregame archives and internal review material stay outside the feed.
+
+The browser checks the manifest once per minute while the site is open. GitHub's raw
+file cache can delay visibility of a new manifest. After a failed check the browser
+keeps the last available snapshot in that tab. The site displays a warning on failed
+checks or when the last successful publication check is more than three hours old.
+
+For local development, the same paths live under the untracked `public/data/football/nfl/`
+directory. Generate that directory using `python -m webdata --season 2026 --week 16
+--out <this repo>/public/data/football/nfl` from `nfl-model-store`, or run
+`python scripts/example_data.py <saved week file>` from this repo. Set
+`NEXT_PUBLIC_NFL_FEED` when building against a hosted manifest and its files.
 
 ## week.json
 The site groups games by the date of `kickoff`; `week` is extra and may be absent.

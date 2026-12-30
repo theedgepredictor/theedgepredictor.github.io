@@ -5,7 +5,7 @@ const basePath = process.env.BASE_PATH ?? ''
 export default {
   devIndicators: false,
   basePath,
-  env: { NEXT_PUBLIC_BASE_PATH: basePath },
+  env: { NEXT_PUBLIC_BASE_PATH: basePath, NEXT_PUBLIC_STATIC_EXPORT: process.env.STATIC_EXPORT ?? '' },
   // STATIC_EXPORT=1 writes plain files to out/ for any static host
   ...(process.env.STATIC_EXPORT && { output: 'export', trailingSlash: true }),
 }

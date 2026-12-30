@@ -2,7 +2,7 @@
 
 import { useLeague } from '@/lib/league'
 import Link from 'next/link'
-import { useParams } from 'next/navigation'
+import { useRouteParams } from '@/lib/route-params'
 import { useState } from 'react'
 import CardGrid, { DEFENSE, OFFENSE } from '../components/CardGrid'
 import Toggle from '../components/Toggle'
@@ -400,7 +400,7 @@ function Game({ game, metrics, showHeading = true }) {
 }
 
 export default function Matchup() {
-  const { id } = useParams()
+  const { id } = useRouteParams()
   const league = useLeague()
   const week = useData(`${league}/week.json`)
   const metrics = useData(`${league}/metrics.json`)

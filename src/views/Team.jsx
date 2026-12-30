@@ -2,8 +2,8 @@
 
 import { useLeague } from '@/lib/league'
 import { useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
-import { useParams } from 'next/navigation'
+import { useRouteParams } from '@/lib/route-params'
+import DetailLink from '@/components/DetailLink'
 import Loaded from '../components/Loaded'
 import CardGrid, { DEFENSE, OFFENSE, SPECIAL } from '../components/CardGrid'
 import PlayerCard, { POSITIONS } from '../components/PlayerCard'
@@ -16,7 +16,7 @@ import { tier } from '../lib/tier'
 import { Progress } from '@/components/ui/progress'
 
 export default function Team() {
-  const params = useParams()
+  const params = useRouteParams()
   const { code } = params
   // Next hands the address over still encoded; a player with no id is found by name
   const playerId = params.playerId && decodeURIComponent(params.playerId)
@@ -92,7 +92,7 @@ function Page({ team, week, metrics, playerId }) {
             <ul className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
               {team.players.map((p) => (
                 <li key={idOf(p)}>
-                  <Link
+                  <DetailLink
                     scroll={false}
                     href={`/${league}/team/${team.code}/player/${encodeURIComponent(idOf(p))}`}
                     aria-current={p === player ? 'page' : undefined}
@@ -101,7 +101,7 @@ function Page({ team, week, metrics, playerId }) {
                     <b className="rating-chip display w-11 shrink-0 pt-1.5 pb-3 text-center text-2xl leading-none">{p.rating == null ? '–' : Math.round(p.rating)}</b>
                     <span className="min-w-0 font-semibold leading-tight">{p.name}</span>
                     <small className="display ml-auto font-bold text-mute">{p.pos}</small>
-                  </Link>
+                  </DetailLink>
                 </li>
               ))}
             </ul>
@@ -159,9 +159,9 @@ function NextGame({ team, week }) {
       ) : (
         <>
           <p>
-            <Link href={`/${league}/game/${next.game_id}`} className="font-bold underline">
+            <DetailLink href={`/${league}/game/${next.game_id}`} className="font-bold underline">
               Week {next.week} {next.home ? 'vs' : 'at'} {next.opp}
-            </Link>{' '}
+            </DetailLink>{' '}
             {kickoff(next.kickoff)}
           </p>
           {game ? <Numbers team={team} game={game} /> : <p>Projection: {NA}</p>}

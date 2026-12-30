@@ -1,6 +1,6 @@
 """Refresh the site's data from nfl-model-store: python scripts/update_data.py <model-store clone> <data branch checkout>
 
-Run by .github/workflows/publish.yml. Writes `changed`, `season` and `week` to $GITHUB_OUTPUT.
+Run by .github/workflows/refresh-data.yml. Writes `changed`, `season` and `week` to $GITHUB_OUTPUT.
 """
 import json
 import os

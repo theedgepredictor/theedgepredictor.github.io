@@ -1,9 +1,10 @@
 'use client'
 
 import Link from 'next/link'
+import DetailLink from '@/components/DetailLink'
 import { useEffect, useState } from 'react'
 import Loaded from '../components/Loaded'
-import { readData, useData } from '../lib/data'
+import { useData, useFeed } from '../lib/data'
 import { NA, num } from '../lib/format'
 import { sourceId } from '../lib/metric-sources'
 import { useLeague } from '@/lib/league'
@@ -16,19 +17,22 @@ export default function Metrics() {
 }
 
 function useTeams(league) {
-  const [state, setState] = useState({ path: `${league}/teams` })
+  const { read, error } = useFeed()
+  const [state, setState] = useState({})
+  const path = `${league}/teams`
   useEffect(() => {
+    if (!read) return
     const request = new AbortController()
     const codes = Object.values(findSport(league)?.divisions ?? {}).flatMap((d) => Object.values(d).join(' ').split(' '))
     // a week without every team (a bye in an example export) still ranks the teams it has
-    Promise.allSettled(codes.map((code) => readData(`${league}/teams/${code}.json`, request.signal))).then((results) => {
+    Promise.allSettled(codes.map((code) => read(`${league}/teams/${code}.json`, request.signal))).then((results) => {
       if (request.signal.aborted) return
       const data = results.filter((r) => r.status === 'fulfilled').map((r) => r.value)
-      setState({ path: `${league}/teams`, ...(data.length ? { data } : { error: true }) })
+      setState({ path, read, ...(data.length ? { data } : { error: true }) })
     })
     return () => request.abort()
-  }, [league])
-  return state
+  }, [league, path, read])
+  return state.read === read && state.path === path ? state : { path, error: !read && error }
 }
 
 const mean = (games, key) => {
@@ -156,7 +160,7 @@ function Ranking({ title, metric, rows, href }) {
           {sorted.map((r) => (
             <tr key={r.id} className="border-t border-line">
               <td className="py-1 pr-2">
-                <Link className="font-semibold underline" href={href(r)}>{r.name}</Link>
+                <DetailLink className="font-semibold underline" href={href(r)}>{r.name}</DetailLink>
                 {r.pos && <span className="text-mute"> {r.pos} {r.team}</span>}
               </td>
               {columns.map((c) => (

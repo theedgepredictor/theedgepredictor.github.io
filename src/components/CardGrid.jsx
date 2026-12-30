@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import DetailLink from '@/components/DetailLink'
 import { POSITIONS } from './PlayerCard'
 import { lift } from '../lib/colors'
 import { num } from '../lib/format'
@@ -44,7 +44,7 @@ function MiniCard({ team, player: p, lines }) {
   const league = useLeague()
   return (
     <li className="w-28">
-      <Link
+      <DetailLink
         href={`/${league}/team/${team.code}/player/${encodeURIComponent(p.id ?? p.name)}`}
         className={`card-frame ${tier(p.rating).className} team-wash flex h-full flex-col overflow-hidden rounded-lg border-2 border-(--tier) motion-safe:transition-transform motion-safe:hover:-translate-y-1`}
         style={{ '--team': team.color ?? '#27344f' }}
@@ -65,7 +65,7 @@ function MiniCard({ team, player: p, lines }) {
             </span>
           ))}
         </span>
-      </Link>
+      </DetailLink>
     </li>
   )
 }

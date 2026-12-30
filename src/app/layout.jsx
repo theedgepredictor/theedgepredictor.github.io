@@ -1,4 +1,5 @@
 import Layout from '@/components/Layout'
+import { FeedProvider } from '@/lib/data'
 import theme from '@/themes/broadcast'
 import './globals.css'
 
@@ -11,7 +12,7 @@ export default function RootLayout({ children }) {
         <style dangerouslySetInnerHTML={{ __html: `:root {${theme.css}}` }} />
       </head>
       <body>
-        <Layout>{children}</Layout>
+        <FeedProvider><Layout>{children}</Layout></FeedProvider>
       </body>
     </html>
   )

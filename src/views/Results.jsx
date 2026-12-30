@@ -1,8 +1,8 @@
 'use client'
 
-import Link from 'next/link'
+import DetailLink from '@/components/DetailLink'
 import { useEffect, useState } from 'react'
-import { readData, useData } from '../lib/data'
+import { useData, useFeed } from '../lib/data'
 import { NA, kickoff, num, pct } from '../lib/format'
 import { useLeague } from '../lib/league'
 import { CAUSE_GROUP, reviewIndexPath, reviewWeekPath } from '../lib/reviews'
@@ -59,17 +59,19 @@ function CauseCounts({ counts, definitions }) {
 }
 
 function SeasonReviews({ league, season }) {
-  const [result, setResult] = useState(null)
+  const { read } = useFeed()
+  const [state, setState] = useState(null)
+  const result = state?.read === read && state?.season === season ? state.result : null
   useEffect(() => {
-    if (!season.weeks) return
+    if (!read || !season.weeks) return
     const request = new AbortController()
     const weeks = [...new Set(season.weeks)].sort((a, b) => b - a)
-    Promise.allSettled(weeks.map((week) => readData(reviewWeekPath(league, season.season, week), request.signal)))
+    Promise.allSettled(weeks.map((week) => read(reviewWeekPath(league, season.season, week), request.signal)))
       .then((files) => {
-        if (!request.signal.aborted) setResult(files.map((file, i) => [weeks[i], file.value?.games]))
+        if (!request.signal.aborted) setState({ read, season, result: files.map((file, i) => [weeks[i], file.value?.games]) })
       })
     return () => request.abort()
-  }, [league, season])
+  }, [league, read, season])
 
   const complete = result?.every(([, games]) => games)
   const calls = complete ? result.flatMap(([, games]) => games)
@@ -99,9 +101,9 @@ function SeasonReviews({ league, season }) {
                   {games.map((game) => (
                     <li key={game.id} className="border-t border-line py-2 text-sm">
                       <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                        <Link className="font-semibold underline" href={`/${league}/game/${encodeURIComponent(game.id)}`}>
+                        <DetailLink className="font-semibold underline" href={`/${league}/game/${encodeURIComponent(game.id)}`}>
                           {game.away ?? NA} at {game.home ?? NA}
-                        </Link>
+                        </DetailLink>
                         <span className="tabular-nums">{game.actual?.away ?? NA} – {game.actual?.home ?? NA}</span>
                       </div>
                       <p className="text-mute">{kickoff(game.kickoff)}{game.source === 'rebuilt' && ' · Rebuilt'}</p>
