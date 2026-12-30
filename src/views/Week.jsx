@@ -2,6 +2,7 @@
 
 import { useLeague } from '@/lib/league'
 import Link from 'next/link'
+import DetailLink from '@/components/DetailLink'
 import Loaded from '../components/Loaded'
 import Score from '../components/Score'
 import { Button } from '@/components/ui/button'
@@ -70,7 +71,7 @@ function GameCard({ game, league }) {
         <p className="font-semibold">{line(game)}</p>
         <p className="text-xs text-mute">{made(game.made)}</p>
         <Button asChild variant="outline" size="sm" className="display my-1 text-base uppercase tracking-wider">
-          <Link href={`/${league}/game/${game.id}`}>Matchup details</Link>
+          <DetailLink href={`/${league}/game/${game.id}`}>Matchup details</DetailLink>
         </Button>
       </div>
     </Card>

@@ -22,7 +22,7 @@ A Next.js website that shows NFL projections, matchups, game reviews and season 
 
 ## Data rules
 
-- `public/data/{sport}/{league}/` is generated and not committed: by `python -m webdata` in `nfl-model-store`, or as example data by `python scripts/example_data.py <week.json> [outdir]`.
+- Follow [Data files](docs/data-shape.md) for the hosted feed and local data setup.
 - Change `docs/data-shape.md` when the site starts reading a different shape. Everything in `public/` is published, so put nothing there that readers should not see.
 
 ## Conventions

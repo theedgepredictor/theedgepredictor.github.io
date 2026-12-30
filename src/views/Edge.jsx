@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import DetailLink from '@/components/DetailLink'
 import Loaded from '../components/Loaded'
 import { verdict } from '../components/Record'
 import { useData } from '../lib/data'
@@ -44,7 +44,7 @@ function Game({ game, bets, lines, metrics, league }) {
   return (
     <article className="panel min-w-0 p-4 text-sm">
       <h3 className="text-lg font-bold">
-        <Link className="underline" href={`/${league}/game/${game.id}`}>{game.away.code} at {game.home.code}</Link>
+        <DetailLink className="underline" href={`/${league}/game/${game.id}`}>{game.away.code} at {game.home.code}</DetailLink>
       </h3>
       <p className="mb-2 text-xs text-mute">{kickoff(game.kickoff)}</p>
       {edges.length > 0

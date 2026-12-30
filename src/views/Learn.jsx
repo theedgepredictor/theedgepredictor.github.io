@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { useParams } from 'next/navigation'
+import { useRouteParams } from '@/lib/route-params'
+import DetailLink from '@/components/DetailLink'
 import Loaded from '@/components/Loaded'
 import { useData } from '@/lib/data'
 import { useLeague } from '@/lib/league'
@@ -31,10 +32,10 @@ export default function Learn() {
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {lessons.map((metric) => (
                 <li key={metric.key}>
-                  <Link href={`/${league}/learn/${encodeURIComponent(metric.key)}`} className="panel block h-full p-4 hover:border-volt">
+                  <DetailLink href={`/${league}/learn/${encodeURIComponent(metric.key)}`} className="panel block h-full p-4 hover:border-volt">
                     <span className="block wrap-break-word font-semibold">{metric.name}</span>
                     <span className="mt-1 block text-sm text-mute">{sourceFor(metric.source)?.name ?? metric.source}</span>
-                  </Link>
+                  </DetailLink>
                 </li>
               ))}
             </ul>
@@ -55,7 +56,7 @@ function codeLink(url) {
 export function MetricLesson() {
   const league = useLeague()
   // Next hands the address over still encoded
-  const key = decodeURIComponent(useParams().metric)
+  const key = decodeURIComponent(useRouteParams().metric)
   const metrics = useData(`${league}/metrics.json`)
   return (
     <article className="mx-auto min-w-0 max-w-3xl space-y-6">

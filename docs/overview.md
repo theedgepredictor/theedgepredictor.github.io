@@ -22,10 +22,7 @@ The site only reads files and does no projecting.
 
 ## Data
 
-```
-nfl-model-store (python -m webdata, props.publish) --> public/data/{sport}/{league}/*.json
-                                        --> /data/... --> pages
-```
+The [data files](data-shape.md) describe how the hosted site and local development load NFL JSON.
 
 | File | Holds |
 |---|---|
@@ -38,8 +35,6 @@ nfl-model-store (python -m webdata, props.publish) --> public/data/{sport}/{leag
 | `game_reviews/index.json`, `game_reviews/{season}_{week}.json` | Game reviews |
 
 Fields and the command that writes them: [data-shape.md](data-shape.md).
-
-No data is committed, so a fresh clone needs data before pages show anything.
 
 ## Run it
 

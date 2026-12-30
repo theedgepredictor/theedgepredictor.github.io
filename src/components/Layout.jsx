@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import theme from '@/themes/broadcast'
 import { Button } from '@/components/ui/button'
 import { findSport, SPORTS } from '@/lib/sports'
-import { useData } from '@/lib/data'
+import { useData, useFeed } from '@/lib/data'
 
 // When the data last changed, in the reader's own time
 function Updated() {
@@ -13,6 +13,17 @@ function Updated() {
   if (!made) return null
   const when = new Date(made).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })
   return <p className="mb-3 text-right text-xs text-mute">Last updated <time dateTime={made}>{when}</time></p>
+}
+
+function FeedStatus() {
+  const { error, stale, retry } = useFeed()
+  if (!error && !stale) return null
+  return (
+    <p className="mb-3 text-sm text-mute" role="status">
+      {stale ? 'Showing the last available NFL data. It may be out of date.' : 'Could not load NFL data.'}{' '}
+      <button type="button" className="underline" onClick={retry}>Retry</button>
+    </p>
+  )
 }
 
 export default function Layout({ children }) {
@@ -44,6 +55,7 @@ export default function Layout({ children }) {
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6">
+        <FeedStatus />
         <Updated />
         {children}
       </main>

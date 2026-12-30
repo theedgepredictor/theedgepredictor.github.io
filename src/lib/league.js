@@ -1,7 +1,7 @@
-import { useParams } from 'next/navigation'
+import { useRouteParams } from './route-params'
 
 // "football/nfl" from the address
 export function useLeague() {
-  const { sport, league } = useParams()
+  const { sport, league } = useRouteParams()
   return `${sport}/${league}`
 }
