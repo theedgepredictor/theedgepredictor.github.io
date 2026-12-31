@@ -32,6 +32,7 @@ function shared(url, maxAge = Infinity) {
   const entry = {
     expires: Date.now() + maxAge,
     value: json(url).catch((error) => {
+      if (previous) return previous.value
       if (reads.get(url) === entry) reads.delete(url)
       throw error
     }),
@@ -128,7 +129,7 @@ export function useData(path) {
       .catch((error) => !request.signal.aborted && setState((current) =>
         current.path === path && current.data ? current : { path, error }))
     load()
-    const poll = source && !selectedWeek() && !path.includes('/game_reviews/')
+    const poll = source && path.startsWith('football/nfl/') && !path.includes('/game_reviews/')
       ? setInterval(load, refreshEvery) : null
     return () => {
       request.abort()

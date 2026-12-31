@@ -39,3 +39,36 @@ test('shares runtime weekly files and overlays only current presentation observa
   expect(await websiteData(base, 'game_reviews/2026_16.json')).toEqual(files['/reviews/2026/16.json'])
   await expect(websiteData(base, 'week.json', { season: 2026, week: 3 })).rejects.toThrow('Website week is unavailable')
 })
+
+test('keeps the last live observations during an outage without reloading the weekly payload', async () => {
+  const base = 'https://outage.fixture.test/data/website'
+  const since = vi.spyOn(Date, 'now').mockReturnValue(0)
+  const index = { season: 2026, week: 17, weeks: [{ season: 2026, week: 17, revision: 'initial' }] }
+  const game = { id: 'one', status: 'upcoming', spread_home: 5, home: { own_points: 22 } }
+  const files = {
+    '/index.json': index,
+    '/games/2026/17.json?v=initial': { season: 2026, week: 17, games: [game] },
+    '/live/2026/17.json': { season: 2026, week: 17, made: '2026-12-30T00:00:00Z',
+      games: { one: { market: { spread_home: 2, observed_at: '2026-12-30T00:00:00Z' } } } },
+  }
+  const fetch = vi.fn(async (url) => {
+    const data = files[url.slice(base.length)]
+    return { ok: data != null, status: data ? 200 : 503, json: async () => data }
+  })
+  vi.stubGlobal('fetch', fetch)
+  try {
+    const saved = await websiteData(base, 'week.json')
+    expect(saved.games[0].market.spread_home).toBe(2)
+    since.mockReturnValue(5 * 60 * 1000 + 1)
+    files['/live/2026/17.json'] = null
+    expect(await websiteData(base, 'week.json')).toEqual(saved)
+
+    since.mockReturnValue(10 * 60 * 1000 + 2)
+    files['/live/2026/17.json'] = { season: 2026, week: 17, made: '2026-12-30T01:00:00Z',
+      games: { one: { market: { spread_home: 3, observed_at: '2026-12-30T01:00:00Z' } } } }
+    expect((await websiteData(base, 'week.json')).games[0].market.spread_home).toBe(3)
+    expect(fetch.mock.calls.filter(([url]) => url.includes('/games/'))).toHaveLength(1)
+  } finally {
+    since.mockRestore()
+  }
+})
