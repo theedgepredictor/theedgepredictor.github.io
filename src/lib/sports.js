@@ -4,14 +4,19 @@ export const SPORTS = [
   {
     path: 'football/nfl',
     name: 'NFL',
+    // the header's links; `more` sits behind a More menu, and on phones the bottom bar keeps the first four
     links: [
-      ['/edge', 'The edge'],
-      ['/metrics', 'Metrics'],
-      ['', 'This week'],
+      ['/edge', 'Edge'],
+      ['/games', 'Games'],
       ['/teams', 'Teams'],
+      ['/players', 'Players'],
       ['/season', 'Season'],
-      ['/results', 'Results'],
+      ['/record', 'Record'],
       ['/learn', 'Learn'],
+    ],
+    more: [
+      ['/compare', 'Compare'],
+      ['/injuries', 'Injuries'],
     ],
     divisions: {
       AFC: { East: 'BUF MIA NE NYJ', North: 'BAL CIN CLE PIT', South: 'HOU IND JAX TEN', West: 'DEN KC LAC LV' },

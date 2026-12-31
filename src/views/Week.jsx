@@ -7,7 +7,7 @@ import Score from '../components/Score'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { lift, paint } from '../lib/colors'
-import { useData } from '../lib/data'
+import { dataHref, useData } from '../lib/data'
 import { day, kickoff, line, made } from '../lib/format'
 import { findSport } from '@/lib/sports'
 import { status } from '../lib/game'
@@ -70,7 +70,7 @@ function GameCard({ game, league }) {
         <p className="font-semibold">{line(game)}</p>
         <p className="text-xs text-mute">{made(game.made)}</p>
         <Button asChild variant="outline" size="sm" className="display my-1 text-base uppercase tracking-wider">
-          <Link href={`/${league}/game/${game.id}`}>Matchup details</Link>
+          <Link href={dataHref('/' + league + '/game/', { id: game.id })}>Matchup details</Link>
         </Button>
       </div>
     </Card>

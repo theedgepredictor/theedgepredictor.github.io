@@ -22,7 +22,7 @@ A Next.js website that shows NFL projections, matchups, game reviews and season 
 
 ## Data rules
 
-- `public/data/{sport}/{league}/` is generated and not committed: by `python -m webdata` in `nfl-model-store`, or as example data by `python scripts/example_data.py <week.json> [outdir]`.
+- The NFL feature store publishes runtime data. See [docs/data-shape.md](docs/data-shape.md) for the JSON files and local example command.
 - Change `docs/data-shape.md` when the site starts reading a different shape. Everything in `public/` is published, so put nothing there that readers should not see.
 
 ## Conventions
@@ -36,3 +36,21 @@ A Next.js website that shows NFL projections, matchups, game reviews and season 
 ## Domain docs
 
 Single-context. Read GLOSSARY.md before naming things and use its words; read docs/adr/ if present.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

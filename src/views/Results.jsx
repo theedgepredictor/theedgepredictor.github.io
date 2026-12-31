@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { readData, useData } from '../lib/data'
+import { dataHref, readData, useData } from '../lib/data'
 import { NA, kickoff, num, pct } from '../lib/format'
 import { useLeague } from '../lib/league'
 import { CAUSE_GROUP, reviewIndexPath, reviewWeekPath } from '../lib/reviews'
@@ -72,8 +72,9 @@ function SeasonReviews({ league, season }) {
   }, [league, season])
 
   const complete = result?.every(([, games]) => games)
-  const calls = complete ? result.flatMap(([, games]) => games)
+  const saved = complete ? result.flatMap(([, games]) => games)
     .filter((game) => game.source === 'saved' && typeof game.miss?.winner_right === 'boolean') : []
+  const calls = saved.filter((game) => game.publication_verified === true)
   const right = calls.filter((game) => game.miss.winner_right).length
 
   return (
@@ -81,7 +82,8 @@ function SeasonReviews({ league, season }) {
       <section className="panel p-4 sm:p-5">
         <h2 className="mb-2 text-xl font-bold">Live winner record</h2>
         <p>{calls.length ? <b>{right} correct · {calls.length - right} incorrect</b> : result || !season.weeks ? NA : 'Loading…'}</p>
-        <p className="mt-1 text-sm text-mute">Counts winner picks saved before kickoff for games with a winner.</p>
+        <p className="mt-1 text-sm text-mute">Counts winner picks with independently verified publication before kickoff.</p>
+        {saved.length > calls.length && <p className="text-sm text-mute">{saved.length - calls.length} saved picks without verified publication</p>}
       </section>
       <section>
         <h2 className="mb-3 text-2xl font-bold">Reviewed games</h2>
@@ -99,12 +101,12 @@ function SeasonReviews({ league, season }) {
                   {games.map((game) => (
                     <li key={game.id} className="border-t border-line py-2 text-sm">
                       <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                        <Link className="font-semibold underline" href={`/${league}/game/${encodeURIComponent(game.id)}`}>
+                        <Link className="font-semibold underline" href={dataHref('/' + league + '/game/', { id: game.id })}>
                           {game.away ?? NA} at {game.home ?? NA}
                         </Link>
                         <span className="tabular-nums">{game.actual?.away ?? NA} – {game.actual?.home ?? NA}</span>
                       </div>
-                      <p className="text-mute">{kickoff(game.kickoff)}{game.source === 'rebuilt' && ' · Rebuilt'}</p>
+                      <p className="text-mute">{kickoff(game.kickoff)}{game.source === 'rebuilt' && ' · Rebuilt'}{game.source === 'saved' && game.publication_verified !== true && ' · Publication unverified'}</p>
                       <p>{game.verdict?.label ?? NA}</p>
                     </li>
                   ))}

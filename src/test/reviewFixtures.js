@@ -29,6 +29,7 @@ const saved = {
   home: 'PHI',
   away: 'HOU',
   source: 'saved',
+  publication_verified: true,
   projected: { home: 24.4, away: 17.4, margin: 7, total: 41.8 },
   actual: { home: 14, away: 24, margin: -10, total: 38 },
   miss: { winner_right: false },

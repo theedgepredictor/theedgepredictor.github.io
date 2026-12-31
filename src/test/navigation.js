@@ -4,7 +4,9 @@ let path = '/'
 const listeners = new Set()
 
 export function go(to) {
-  path = to
+  const url = new URL(to, window.location.href)
+  path = url.pathname.replace(/(.)\/$/, '$1')
+  window.history.replaceState(null, '', url.pathname + url.search)
   listeners.forEach((listener) => listener())
 }
 

@@ -29,6 +29,10 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+async function select(label) {
+  await act(async () => [...document.querySelectorAll('main button')].find((button) => button.textContent === label).click())
+}
+
 async function open(extra) {
   vi.useFakeTimers({ now: new Date('2026-12-26T20:00:00Z'), toFake: ['Date'] })
   const served = { week, metrics: [], ...extra }
@@ -38,24 +42,26 @@ async function open(extra) {
   }))
   root = createRoot(document.body.appendChild(document.createElement('div')))
   await act(async () => root.render(<App path="/football/nfl/edge" />))
-  await vi.waitFor(() => expect(document.querySelector('main').textContent).toContain('Return by stat'))
+  await vi.waitFor(() => expect(document.querySelector('main').textContent).toContain('Games against Vegas'))
 }
 const text = (at = 'main') => document.querySelector(at).textContent
 
-test('shows the next day of games, its edge picks and the games without one', async () => {
+test('shows the weekly test bets and identifies the games without an edge', async () => {
   await open(files)
-  expect(text()).toContain('Sunday, December 27')
+  await select('Test bets')
+  expect(text()).toContain('No lines for this game yet')
   const cards = [...document.querySelectorAll('article')].map((c) => c.textContent)
-  expect(cards).toHaveLength(2)
-  expect(cards[0]).toContain('Sam Tackler Under 6.5 tackles (+105)')
-  expect(cards[1]).toContain('No edge in this game')
-  expect(cards[1]).toContain('1 test bet, not proven')
+  expect(cards).toHaveLength(3)
+  expect(cards[1]).toContain('Sam Tackler Under 6.5 tackles (+105)')
+  expect(cards[2]).toContain('No edge in this game')
+  expect(cards[2]).toContain('1 test bet, not proven')
 })
 
 test('adds up the money and tells signal from luck by stat', async () => {
   await open(files)
   expect(text()).toContain('+$36415 won, 10 lost. Return +14.5%. Chance it is luck: 21%.')
   expect(text()).toContain('-$120')
+  await select('Return by stat')
   const rows = [...document.querySelectorAll('table[aria-label="Return by stat"] tbody tr')].map((r) => r.textContent)
   expect(rows).toEqual(['Tackles1,000+12.2%<1%15-10+$364+14.5%21%Edge', 'Passing yards97-0.4%53%––––No edge', 'Attempts10––––––Too few picks'])
 })
@@ -64,7 +70,7 @@ test('opens without the line files', async () => {
   await open({})
   expect(document.querySelector('[role="alert"]')).toBeNull()
   expect(text()).toContain('No stat has proven it can beat the line')
-  expect(text()).toContain('No lines for this game yet')
+  expect(text()).toContain('No Vegas line available.')
 })
 
 test('writes game lines the way a bookmaker does', () => {

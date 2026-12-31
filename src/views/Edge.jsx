@@ -1,11 +1,15 @@
 'use client'
 
 import Link from 'next/link'
+import { useState } from 'react'
 import Loaded from '../components/Loaded'
+import Toggle from '../components/Toggle'
+import { paint } from '../lib/colors'
 import { verdict } from '../components/Record'
-import { useData } from '../lib/data'
-import { NA, day, kickoff } from '../lib/format'
+import { dataHref, useData } from '../lib/data'
+import { NA, day, kickoff, made } from '../lib/format'
 import { useLeague } from '../lib/league'
+import { gameLines } from '../lib/lines'
 import { back, call, chance, money, price, STATS, statName } from '../lib/props'
 
 const tone = (v) => (v > 0 ? 'text-volt' : '')
@@ -44,7 +48,7 @@ function Game({ game, bets, lines, metrics, league }) {
   return (
     <article className="panel min-w-0 p-4 text-sm">
       <h3 className="text-lg font-bold">
-        <Link className="underline" href={`/${league}/game/${game.id}`}>{game.away.code} at {game.home.code}</Link>
+        <Link className="underline" href={dataHref('/' + league + '/game/', { id: game.id })}>{game.away.code} at {game.home.code}</Link>
       </h3>
       <p className="mb-2 text-xs text-mute">{kickoff(game.kickoff)}</p>
       {edges.length > 0
@@ -115,12 +119,54 @@ function ByStat({ record, live, metrics }) {
   )
 }
 
-// games on the next day that has one, today included; the last day of the week once all are played
-function nextDay(games) {
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) // kickoffs are US Eastern
-  const days = [...new Set(games.map((g) => g.kickoff.slice(0, 10)))].sort()
-  const date = days.find((d) => d >= today) ?? days.at(-1)
-  return [date, games.filter((g) => g.kickoff.startsWith(date))]
+
+// Compare spread and total in points and win chance in percentage points.
+function disagreement(lines) {
+  const units = { spread: 7, total: 7, winner: 10 }
+  return Math.max(-1, ...lines.map((line) => Math.abs(parseFloat(line.gap)) / units[line.stat]))
+}
+
+function VsVegas({ games, props, bets, league }) {
+  const [filter, setFilter] = useState('All')
+  const dates = [...new Set(games.map((game) => game.kickoff?.slice(0, 10)).filter(Boolean))].sort()
+  const labels = new Map(dates.map((date) => [day(date), date]))
+  const rows = games.filter((game) => filter === 'All' || game.kickoff?.startsWith(labels.get(filter)))
+    .map((game) => ({ game, lines: gameLines(game, props.games[game.id] ?? []) }))
+    .sort((a, b) => disagreement(b.lines) - disagreement(a.lines))
+  return (
+    <section className="space-y-3">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <h2 className="text-2xl font-bold">Games against Vegas</h2>
+        {dates.length > 1 && <Toggle label="Game day" options={['All', ...labels.keys()]} value={filter} onChange={setFilter} />}
+      </div>
+      {rows.length === 0 && <p>No games to show.</p>}
+      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {rows.map(({ game, lines }) => {
+          const testBets = bets.filter((bet) => bet.game === game.id && !bet.edge).length
+          return (
+            <li key={game.id} className="panel overflow-hidden text-sm">
+              <Link className="grid grid-cols-2 font-bold underline" href={dataHref('/' + league + '/game/', { id: game.id })}>
+                <span className="p-2" style={paint(game.away.color ?? '#27344f')}>{game.away.code}</span><span className="p-2 text-right" style={paint(game.home.color ?? '#27344f')}>{game.home.code}</span>
+              </Link>
+              <div className="space-y-1 p-2">
+                <p className="text-xs text-mute">{kickoff(game.kickoff)}</p>
+                {lines.length ? <table className="w-full tabular-nums">
+                  <thead><tr className="text-xs text-mute"><td /><th scope="col" className="text-right font-normal text-volt">Ours</th><th scope="col" className="text-right font-normal">Vegas</th></tr></thead>
+                  <tbody>{lines.map((l) => (
+                    <tr key={l.stat}><th scope="row" className="text-left font-normal text-mute">{l.label}</th><td className="text-right font-bold">{l.ours}</td><td className="text-right">{l.line}</td></tr>
+                  ))}</tbody>
+                </table> : <p className="text-xs text-mute">No Vegas line available.</p>}
+                <div className="flex flex-wrap justify-between gap-2 text-xs text-mute">
+                  {lines.some((line) => line.current) && <span>{made(game.live_made)}</span>}
+                  {testBets > 0 && <span className="ml-auto rounded bg-yellow-300 px-1 text-ink">{testBets} test {testBets === 1 ? 'bet' : 'bets'}</span>}
+                </div>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
 }
 
 // the lines come from another repository, so the page still opens without them
@@ -129,6 +175,7 @@ const NONE = { open: 0, bets: 0 }
 
 export default function Edge() {
   const league = useLeague()
+  const [view, setView] = useState('Games vs Vegas')
   const week = useData(`${league}/week.json`)
   const metrics = useData(`${league}/metrics.json`)
   const props = useData(`${league}/props.json`)
@@ -136,28 +183,38 @@ export default function Edge() {
   return (
     <Loaded of={[week, metrics, or(props, { record: {}, games: {} }), or(bets, { edge: NONE, all: NONE, stats: {}, bets: [] })]}>
       {(week, metrics, props, ledger) => {
-        const [date, games] = nextDay(week.games)
+        const currentIds = new Set(week.games.map((game) => game.id))
+        const weeklyPicks = ledger.bets.filter((bet) => bet.edge && currentIds.has(bet.game)).length
         const proven = Object.values(props.record).some((r) => r.edge)
         return (
           <div className="space-y-6">
-            <div>
-              <h1 className="text-4xl font-bold">The edge</h1>
-              <p className="text-mute">Where our numbers have beaten the line, and where they have not. A game with no edge is a game to skip.</p>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h1 className="text-4xl font-bold">The Edge{week.week != null && ' · Week ' + week.week}</h1>
+                <p className="text-mute">Our projections, market lines and paper-bet results.</p>
+              </div>
+              <Toggle label="Edge view" options={['Games vs Vegas', 'Test bets', 'Return by stat']} value={view} onChange={setView} />
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Total label="$100 on every edge pick" of={ledger.edge} note="Paper bets at the average price across books, locked at kickoff. Past results do not promise future ones." />
-              <Total label="$100 on every test bet too" of={ledger.all} note="Every bet our rules make on any stat, proven or not. It shows which models need work." />
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <section className="panel col-span-2 border-t-2! border-t-volt! p-4 sm:col-span-1">
+                <h2 className="font-bold">Proven picks this week</h2>
+                <p className="display text-4xl font-bold tabular-nums">{weeklyPicks}</p>
+                <p className="text-sm text-mute">{proven ? 'Picks on stats that passed the holdout test.' : 'No stat has proven it can beat the line on games it never saw, so there are no edge picks yet.'}</p>
+              </section>
+              <Total label="$100 on every edge pick" of={ledger.edge} note="Paper bets at the average price across books, locked at kickoff." />
+              <Total label="$100 on every test bet" of={ledger.all} note="Paper bets used to test each stat." />
             </div>
-            <section>
-              <h2 className="text-2xl font-bold">{date ? day(date) : 'No games to show'}</h2>
-              {!proven && <p className="mb-2">No stat has proven it can beat the line on games it never saw, so there are no edge picks yet. Our test bets are listed under each game.</p>}
-              <div className="mt-3 grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {games.map((game) => (
+            {view === 'Games vs Vegas' && <VsVegas games={week.games} props={props} bets={ledger.bets} league={league} />}
+            {view === 'Test bets' && <section className="space-y-3">
+              <h2 className="text-2xl font-bold">Test bets</h2>
+              {week.games.length === 0 && <p>No games to show.</p>}
+              <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {week.games.map((game) => (
                   <Game key={game.id} game={game} league={league} metrics={metrics} lines={props.games[game.id]?.length} bets={ledger.bets.filter((b) => b.game === game.id)} />
                 ))}
               </div>
-            </section>
-            <ByStat record={props.record} live={ledger.stats} metrics={metrics} />
+            </section>}
+            {view === 'Return by stat' && <ByStat record={props.record} live={ledger.stats} metrics={metrics} />}
           </div>
         )
       }}
