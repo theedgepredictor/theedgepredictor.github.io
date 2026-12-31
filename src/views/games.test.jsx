@@ -97,7 +97,7 @@ test('week lists every game with our score, its status and links', async () => {
   expect(unsaved).toContain('Final: score not available')
   expect(unsaved).toContain(NA)
   expect(hrefs('City Eagles', cards[0])).toEqual(['/football/nfl/team/PHI'])
-  expect(hrefs('Matchup details', cards[0])).toEqual(['/football/nfl/game/up'])
+  expect(hrefs('Matchup details', cards[0])).toEqual(['/football/nfl/game/?id=up'])
 })
 
 test('an upcoming game shows the same score as the week, and links players and teams', async () => {

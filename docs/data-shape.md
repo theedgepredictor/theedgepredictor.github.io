@@ -1,8 +1,10 @@
 # Data files
 
-The site reads plain JSON from `public/data/{sport}/{league}/` (for now `football/nfl`), on each request.
-The file names below are inside that folder. `public/data/` is not committed. `nfl-model-store` writes it with
-`python -m webdata --season 2026 --week 16 --out <this repo>/public/data/football/nfl`.
+The site reads plain JSON in the browser. See [Runtime distribution](#runtime-distribution) for the
+public data location. The names below describe the individual views of each snapshot.
+For a local example, set `NEXT_PUBLIC_WEBSITE_DATA=` and use uncommitted `public/data/football/nfl`
+files written by `python -m webdata --season 2026 --week 16 --out <this repo>/public/data/football/nfl`
+from `nfl-model-store`.
 The site does no projecting. A missing value is `null` (never 0).
 Example: run `python scripts/example_data.py <saved week file>`.
 
@@ -38,6 +40,20 @@ uncertainty fields and incomplete ranges are hidden.
 ```
 `next` is `null` on a bye or when the season is over. `results` is `[]` if none. The next game's score
 is read from `week.json` by `game_id`, so every page shows the same number.
+
+### Optional team fields for the lineup and matchup views
+Each is optional. Without a published source formation, the UI labels its alignment as an example.
+- `lineup_players`: roster players without a projected role, using the existing player shape. Empty projections and missing ratings or snaps stay missing.
+- `lineup_sources`: by data kind (`depth` or `practice`), with `source` and `observed_at`.
+- `depth.special`: optional special-teams slots, such as K, P and LS, using the same starter-first lists.
+- `num`: optional jersey number on a player card.
+- `depth`: `{"front":"3-4|4-3","offense":{"QB":["id",..],"RB":[..],"TE":[..],"WR1":[..],"WR2":[..],"WR3":[..],"LT":[..],"LG":[..],"C":[..],"RG":[..],"RT":[..]},"defense":{"LDE":[..],"LDT":[..],"NT":[..],"RDT":[..],"RDE":[..],"WLB":[..],"MLB":[..],"SLB":[..],"LILB":[..],"RILB":[..],"LCB":[..],"RCB":[..],"NB":[..],"FS":[..],"SS":[..]}}`,
+  each slot's players starter first (for example from nflverse depth charts). Without it, slots are filled by `snap`.
+- `practice`: `{"<player id>":"DNP|LP|FP"}` from the week's practice report. DNP and LP enter the lineup what-if switch. Absence leaves the status unknown.
+- On a player's `season.averages`, `last3[].stats` and `projection`: `tgt_allowed`, `yds_allowed` (targets and yards
+  allowed in coverage, a game) and `pressures`. Coverage rows and receiver faces use them when present.
+- On a player, `box.{tgt_allowed,yds_allowed,pressures}` may carry source-backed historical averages as
+  `{a,l3,p:null,range:null,games,last3_games}`. These are PFR observations.
 
 ## Player
 ```json
@@ -112,3 +128,21 @@ reviews. Review IDs use the same season, week, and team codes as the matchup
 links. A review can be opened even when the game is absent from `week.json`.
 The season summary covers all reviews. The live winner record uses games with
 `source: "saved"` and a non-null winner result. Rebuilt projections carry a label.
+
+## Runtime distribution
+
+NFL pages read `data/website/index.json` in the public NFL feature store. It lists the current
+`season` and `week`, and the complete weeks available to select. Use `NEXT_PUBLIC_WEBSITE_DATA`
+to point a local preview at a different origin that permits cross-origin reads.
+
+- `games/{season}/{week}.json` carries the week shape above, `teams/{season}/{week}.json` groups
+  team files under `teams` by team code, and `edge/{season}/{week}.json` carries `props`, `bets`,
+  `metrics`, and `season`.
+- `live/{season}/{week}.json` is optional for the current week. Recent observations attach
+  market and weather fields to upcoming games and availability changes to teams. They preserve
+  the projections, stored scoring lines and absent report entries.
+- `reviews/index.json` and `reviews/{season}/{week}.json` provide review records independently
+  of the selected week.
+
+Static builds use the checked-in list of legacy route IDs. The site links to `game/?id=…` and
+`player/?id=…` so a new ID can open as soon as a snapshot includes it.

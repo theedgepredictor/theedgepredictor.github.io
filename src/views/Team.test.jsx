@@ -59,7 +59,7 @@ const click = (el) => act(async () => el.click())
 
 test('next game shows our score, linked to the matchup, with the line', async () => {
   await open(makeTeam())
-  expect(link('Week 16 vs HOU').getAttribute('href')).toBe('/football/nfl/game/g1')
+  expect(link('Week 16 vs HOU').getAttribute('href')).toBe('/football/nfl/game/?id=g1')
   expect(page()).toContain('Eagles 17.6')
   expect(page()).toContain('Texans 21.6')
   expect(page()).toContain('38%')
@@ -187,7 +187,7 @@ test('players with no id still get their own card', async () => {
   await open(makeTeam({ players: [player({ id: null }), player({ id: null, name: 'Lee Backer', pos: 'LB' })] }))
   await click(link('Lee Backer'))
   expect(card().querySelector('h3').textContent).toBe('Lee Backer')
-  expect(all('a[aria-current]')).toHaveLength(1)
+  expect(all('main a[aria-current]')).toHaveLength(1)
 })
 
 test('an address naming a player who is not expected says so', async () => {

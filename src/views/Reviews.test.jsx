@@ -49,16 +49,16 @@ test('the matchup compares the reviewed score and stats and distinguishes causes
   expect(more.textContent).toContain('Range result not available')
 })
 
-test('Results links earlier weeks, labels rebuilt games and reports only saved winner picks', async () => {
+test('Results links earlier weeks, labels rebuilt games and reports only verified winner picks', async () => {
   await open('results')
-  expect(document.querySelector('nav [aria-current="page"]').textContent).toBe('Results')
+  expect(document.querySelector('nav [aria-current="page"]').textContent).toBe('Record')
   expect(section('Season totals').textContent).toContain('Games reviewed3')
   expect(section('Season totals').textContent).toContain('Winner called correctly50%')
   expect(section('Verdicts by cause').textContent).toContain('Scoring rateUnexplained2')
   expect(section('Live winner record').textContent).toContain('0 correct · 1 incorrect')
   const list = section('Reviewed games')
   expect(list.querySelectorAll('a')).toHaveLength(3)
-  const older = list.querySelector(`[href="/${league}/game/${rebuiltId}"]`)
+  const older = list.querySelector(`[href="/${league}/game/?id=${rebuiltId}"]`)
   expect(older.closest('li').textContent).toContain('Rebuilt')
   await act(async () => older.click())
   expect(main().querySelector('h1').textContent).toBe('The margin landed in range')

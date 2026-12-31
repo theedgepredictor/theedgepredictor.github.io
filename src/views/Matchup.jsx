@@ -3,8 +3,11 @@
 import { useLeague } from '@/lib/league'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import CardGrid, { DEFENSE, OFFENSE } from '../components/CardGrid'
+import BoxScore from '../components/game/BoxScore'
+import Field from '../components/game/Field'
+import Lineup from '../components/team/Lineup'
 import Toggle from '../components/Toggle'
 import Loaded from '../components/Loaded'
 import PlayerLink from '../components/PlayerLink'
@@ -295,6 +298,32 @@ function Cards({ game, metrics }) {
   )
 }
 
+// the box score and the field need both team files, and the box score the lines; they load when first opened
+const orEmpty = (file, empty) => (file.error ? { data: empty } : file)
+
+function Extra({ view, game, metrics }) {
+  const [lineupSide, setLineupSide] = useState('away')
+  const league = useLeague()
+  const files = [
+    orEmpty(useData(`${league}/teams/${game.away.code}.json`), {}),
+    orEmpty(useData(`${league}/teams/${game.home.code}.json`), {}),
+    orEmpty(useData(`${league}/props.json`), { games: {} }),
+  ]
+  return (
+    <Loaded of={files}>
+      {(away, home, props) => {
+        const teams = { away: away.players ? away : null, home: home.players ? home : null }
+        if (view === 'Box score') return <BoxScore game={game} teams={teams} rows={props.games?.[game.id] ?? []} metrics={metrics} />
+        if (view === 'Matchups') return <Field game={game} teams={teams} metrics={metrics} />
+        return <div className="space-y-4">
+          <Toggle label="Lineup team" options={[game.away.code, game.home.code]} value={game[lineupSide].code} onChange={(code) => setLineupSide(code === game.away.code ? 'away' : 'home')} />
+          {teams[lineupSide] ? <Lineup key={lineupSide} team={teams[lineupSide]} metrics={metrics} /> : <p>The team’s lineup is unavailable.</p>}
+        </div>
+      }}
+    </Loaded>
+  )
+}
+
 function Game({ game, metrics, showHeading = true }) {
   const [view, setView] = useState('Overview')
   const { away, home } = game
@@ -324,15 +353,19 @@ function Game({ game, metrics, showHeading = true }) {
       )}
       <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1 border-b border-line pb-3 text-sm">
         <li>{kickoff(game.kickoff)}</li>
+        {game.market?.observed_at && <li>Market observed {made(game.market.observed_at)}</li>}
+        {game.live_weather?.observed_at && <li>Weather observed {made(game.live_weather.observed_at)}</li>}
         <li>{game.stadium ?? `Stadium ${NA}`}</li>
-        <li>{weather(game.weather)}</li>
-        <li>{line(game)}</li>
+        <li>{weather(game.live_weather ?? game.weather)}</li>
+        <li>{line(game.market ? { ...game, spread_home: game.market.spread_home ?? game.spread_home, total: game.market.total ?? game.total } : game)}</li>
       </ul>
 
       <div className="my-4">
-        <Toggle label="View" options={['Overview', 'Card view']} value={view} onChange={setView} />
+        <Toggle label="View" options={['Overview', 'Box score', 'Matchups', 'Lineups', 'Lines', 'Card view']} value={view} onChange={setView} />
       </div>
       {view === 'Card view' && <Cards game={game} metrics={metrics} />}
+      {view === 'Lines' && <PlayerProps game={game} metrics={metrics} />}
+      {['Box score', 'Matchups', 'Lineups'].includes(view) && <Extra view={view} game={game} metrics={metrics} />}
       {view === 'Overview' && <>
       <PlayerProps game={game} metrics={metrics} />
       {game.status === 'upcoming' && <ProjectionUncertainty game={game} metrics={metrics} />}
@@ -400,7 +433,12 @@ function Game({ game, metrics, showHeading = true }) {
 }
 
 export default function Matchup() {
-  const { id } = useParams()
+  const { id: routeId } = useParams()
+  const [queryId, setQueryId] = useState(null)
+  useEffect(() => {
+    if (!routeId) setQueryId(new URLSearchParams(window.location.search).get('id'))
+  }, [routeId])
+  const id = routeId ?? queryId
   const league = useLeague()
   const week = useData(`${league}/week.json`)
   const metrics = useData(`${league}/metrics.json`)

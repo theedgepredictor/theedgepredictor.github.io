@@ -8,9 +8,10 @@ import Loaded from '../components/Loaded'
 import CardGrid, { DEFENSE, OFFENSE, SPECIAL } from '../components/CardGrid'
 import PlayerCard, { POSITIONS } from '../components/PlayerCard'
 import Toggle from '../components/Toggle'
+import Lineup from '../components/team/Lineup'
 import SeasonChances from '../components/SeasonChances'
 import { lift } from '../lib/colors'
-import { useData } from '../lib/data'
+import { dataHref, useData } from '../lib/data'
 import { NA, kickoff, line, made, num, winPct } from '../lib/format'
 import { tier } from '../lib/tier'
 import { Progress } from '@/components/ui/progress'
@@ -46,11 +47,20 @@ function Page({ team, week, metrics, playerId }) {
   const form = metrics.filter((m) => m.positions.includes('TEAM') && team.form[m.key] != null)
   // a player's address opens the overview, where the full card is
   const [view, setView] = useState('Overview')
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get('view')
+    if (requested === 'Lineup') setView(requested)
+  }, [])
   const [side, setSide] = useState('Offense')
   const cards = view === 'Player cards' && !playerId
+  const lineup = view === 'Lineup' && !playerId
+  const overview = view === 'Overview' || !!playerId
+  const depth = view === 'Depth chart' && !playerId
+  const schedule = view === 'Schedule' && !playerId
+  const injuries = view === 'Injuries' && !playerId
   const lines = (p) =>
     metrics
-      .filter((m) => m.positions.includes(p.pos) && p.projection[m.key] != null)
+      .filter((m) => m.positions.includes(p.pos) && p.projection?.[m.key] != null)
       .slice(0, 3)
       .map((m) => [m.name, p.projection[m.key]])
 
@@ -60,17 +70,18 @@ function Page({ team, week, metrics, playerId }) {
         <h1 className="text-4xl font-bold leading-none sm:text-6xl">{team.name}</h1>
         <p>{record(team.record)}. Coach {team.coach ?? NA}</p>
         <p className="text-sm text-mute">{made(team.made)}</p>
-        <ul className="mt-3 flex flex-wrap gap-2 text-sm font-semibold">
+        {(overview || schedule) && <ul className="mt-3 flex flex-wrap gap-2 text-sm font-semibold">
           {team.results.map((r) => (
             <li key={r.week} className={`rounded border border-line bg-ink/60 px-2 py-1 ${{ W: 'text-green-700', L: 'text-red-700' }[r.result] ?? ''}`}>
               {r.result} {r.points_for}-{r.points_against} {r.home ? 'vs' : 'at'} {r.opp}
             </li>
           ))}
-        </ul>
-        {team.results.length === 0 && <p>No results yet.</p>}
+        </ul>}
+        {(overview || schedule) && team.results.length === 0 && <p>No results yet.</p>}
       </section>
 
-      {!playerId && <Toggle label="View" options={['Overview', 'Player cards']} value={view} onChange={setView} />}
+      {!playerId && <Toggle label="View" options={['Overview', 'Lineup', 'Depth chart', 'Schedule', 'Injuries', 'Player cards']} value={view} onChange={setView} />}
+      {lineup && <Lineup team={team} metrics={metrics} />}
       {cards && (
         <section>
           <Toggle label="Unit" options={['Offense', 'Defense', 'Special teams']} value={side} onChange={setSide} />
@@ -81,9 +92,9 @@ function Page({ team, week, metrics, playerId }) {
         </section>
       )}
 
-      {!cards && <NextGame team={team} week={week} />}
+      {(overview || schedule) && <NextGame team={team} week={week} />}
 
-      {!cards && <section>
+      {overview && <section>
         <h2 className="mb-2 text-2xl font-bold">Expected to play</h2>
         {team.players.length === 0 ? (
           <p>No expected players.</p>
@@ -112,9 +123,9 @@ function Page({ team, week, metrics, playerId }) {
         )}
       </section>}
 
-      <SeasonChances code={team.code} />
+      {overview && <SeasonChances code={team.code} />}
 
-      <section>
+      {(overview || depth) && <section>
         <h2 className="mb-2 text-2xl font-bold">Unit rank out of 32</h2>
         <dl className="grid gap-x-8 sm:grid-cols-2">
           {Object.entries(team.units).map(([pos, rank]) => (
@@ -127,9 +138,10 @@ function Page({ team, week, metrics, playerId }) {
             </div>
           ))}
         </dl>
-      </section>
+      </section>}
+      {depth && <CardGrid team={team} players={[...team.players, ...(team.lineup_players ?? [])]} units={team.units} lines={lines} rows={[...OFFENSE, ...DEFENSE, ...SPECIAL]} />}
 
-      {form.length > 0 && (
+      {overview && form.length > 0 && (
         <section>
           <h2 className="mb-2 text-2xl font-bold">Team form, not a forecast</h2>
           {form.map((m) => (
@@ -141,8 +153,11 @@ function Page({ team, week, metrics, playerId }) {
         </section>
       )}
 
-      <Hurt title="Injury report" players={team.injuries} />
-      <Hurt title="Injured reserve" players={team.reserve} />
+      {(overview || injuries) && <>
+        {team.live_made && <p className="text-sm text-mute">Latest availability {made(team.live_made)}</p>}
+        <Hurt title="Injury report" players={team.injuries} />
+        <Hurt title="Injured reserve" players={team.reserve} />
+      </>}
     </div>
   )
 }
@@ -159,7 +174,7 @@ function NextGame({ team, week }) {
       ) : (
         <>
           <p>
-            <Link href={`/${league}/game/${next.game_id}`} className="font-bold underline">
+            <Link href={dataHref('/' + league + '/game/', { id: next.game_id })} className="font-bold underline">
               Week {next.week} {next.home ? 'vs' : 'at'} {next.opp}
             </Link>{' '}
             {kickoff(next.kickoff)}
